@@ -21,3 +21,4 @@
 - [x] Put education imagery before long text on phones while preserving desktop side-by-side layouts.
 - [x] Limit city-page visuals to hero, product context, and trust; move category stories below products.
 - [x] Run the requested typecheck and verify the preview build.
+- [x] Turn homepage wellness discovery into photo cards with admin-managed hub/category images, relevant quick filters, and additional concern paths.

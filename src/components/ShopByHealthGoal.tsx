@@ -1,108 +1,298 @@
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, Zap, Leaf, Heart, Scale, Shield, Moon, ArrowRight, HelpCircle } from "lucide-react";
+import { ArrowRight, HelpCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 import { trackWhatsAppClick } from "@/lib/analytics";
+import jointHealthImage from "@/assets/categories/joint-health.jpg";
+import energyImage from "@/assets/categories/energy-vitality.jpg";
+import menHealthImage from "@/assets/categories/mens-health.jpg";
+import womenHealthImage from "@/assets/categories/womens-health.jpg";
+import circulationImage from "@/assets/categories/cardiovascular-health.jpg";
+import wellnessImage from "@/assets/wellness-hero.webp";
+import { focalObjectPosition } from "@/lib/content-media";
 
-const goals = [
+type QuickFilter = "Men" | "Women" | "Energy" | "Digestion" | "Joints";
+type FilterOption = "All" | QuickFilter;
+
+interface HubRow {
+  id: string;
+  slug: string;
+  name: string;
+  hero_title: string;
+  hero_description: string;
+}
+
+interface CategoryRow {
+  id: string;
+  slug: string;
+  name: string;
+  image_url: string | null;
+}
+
+interface HeroMedia {
+  content_id: string;
+  media_url: string;
+  alt_text: string | null;
+  focal_position: string | null;
+}
+
+interface ConcernCard {
+  key: string;
+  href: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  imageAlt: string;
+  focalPosition: string;
+  filters: QuickFilter[];
+  cta: string;
+}
+
+const EXTRA_CONCERNS = [
   {
-    slug: "joint-pain-mobility",
-    icon: Activity,
-    title: "Joint Pain & Mobility",
-    copy: "Stiff knees, sore shoulders or discomfort after a long day? Natural support for comfortable movement.",
-    cta: "Explore Joint Support",
+    categorySlug: "mens-health",
+    title: "Men's Vitality & Prostate Care",
+    description: "Explore wellness products for men's vitality and everyday care.",
+    filter: "Men" as const,
+    fallbackImage: menHealthImage,
+    hubPattern: /men|prostat|vitality/i,
   },
   {
-    slug: "energy-focus-fatigue",
-    icon: Zap,
-    title: "Low Energy & Fatigue",
-    copy: "Always tired, foggy or drained mid-afternoon? Restore steady energy and sharper focus naturally.",
-    cta: "Improve Energy Naturally",
+    categorySlug: "womens-health",
+    title: "Skin Radiance & Natural Glow",
+    description: "Find products and guidance for a healthy-looking glow and everyday skin care.",
+    filter: "Women" as const,
+    fallbackImage: womenHealthImage,
+    hubPattern: /skin|radiance|natural-glow/i,
   },
   {
-    slug: "digestion-detox",
-    icon: Leaf,
-    title: "Digestion & Bloating",
-    copy: "Bloating after meals, sluggish digestion or irregular bowel habits? Gentle, natural digestive support.",
-    cta: "Ease Bloating Naturally",
-  },
-  {
-    slug: "womens-wellness-hormones",
-    icon: Heart,
-    title: "Hormonal Balance",
-    copy: "Mood swings, irregular cycles or menopause symptoms? Trusted natural hormone support for women.",
-    cta: "Get Hormonal Support",
-  },
-  {
-    slug: "weight-management-metabolism",
-    icon: Scale,
-    title: "Weight & Metabolism",
-    copy: "Stubborn belly, slow metabolism or weight that won't shift? Natural support for healthy weight goals.",
-    cta: "Support Weight Goals",
-  },
-  {
-    slug: "immune-support-healthy-aging",
-    icon: Shield,
-    title: "Immunity & Healthy Aging",
-    copy: "Catching every flu or feeling older than your years? Strengthen immunity and stay vibrant.",
-    cta: "Boost Immunity",
-  },
-  {
-    slug: "sleep-recovery",
-    icon: Moon,
-    title: "Sleep & Stress",
-    copy: "Trouble falling asleep, waking up tired or constantly stressed? Sleep deeper, recover faster.",
-    cta: "Sleep Better Naturally",
+    categorySlug: "cardiovascular-health",
+    title: "Brain Clarity & Circulation",
+    description: "Explore wellness products for focus and everyday vitality.",
+    filter: "Energy" as const,
+    fallbackImage: circulationImage,
+    hubPattern: /brain|memory|circulation/i,
   },
 ];
 
+const FILTER_OPTIONS: FilterOption[] = ["All", "Men", "Women", "Energy", "Digestion", "Joints"];
+
+const fallbackForHub = (slug: string, name: string) => {
+  const topic = `${slug} ${name}`.toLowerCase();
+  if (/joint|mobility|arthro/.test(topic)) return jointHealthImage;
+  if (/energy|fatigue|vitality|focus/.test(topic)) return energyImage;
+  if (/men|prostate/.test(topic)) return menHealthImage;
+  if (/women|hormon|femi|skin/.test(topic)) return womenHealthImage;
+  if (/brain|memory|circulation|cardiovascular/.test(topic)) return circulationImage;
+  return wellnessImage;
+};
+
+const filtersForHub = (slug: string, name: string): QuickFilter[] => {
+  const topic = `${slug} ${name}`.toLowerCase();
+  const filters: QuickFilter[] = [];
+  if (/men|prostate/.test(topic)) filters.push("Men");
+  if (/women|hormon|femi|skin/.test(topic)) filters.push("Women");
+  if (/energy|fatigue|vitality|focus|brain|memory|circulation/.test(topic)) filters.push("Energy");
+  if (/digest|bloat|stomach/.test(topic)) filters.push("Digestion");
+  if (/joint|mobility|arthro/.test(topic)) filters.push("Joints");
+  return filters;
+};
+
+const getHeroMedia = async (contentType: string, contentIds: string[]) => {
+  if (!contentIds.length) return {} as Record<string, HeroMedia>;
+  const { data } = await (supabase as any)
+    .from("content_media")
+    .select("content_id,media_url,alt_text,focal_position")
+    .eq("content_type", contentType)
+    .eq("slot_key", "hero")
+    .in("content_id", contentIds);
+  return Object.fromEntries(((data || []) as HeroMedia[]).map((item) => [item.content_id, item]));
+};
+
 const ShopByHealthGoal = () => {
+  const [cards, setCards] = useState<ConcernCard[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedFilter, setSelectedFilter] = useState<FilterOption>("All");
+
+  useEffect(() => {
+    let active = true;
+
+    const loadCards = async () => {
+      try {
+        const [hubResponse, categoryResponse] = await Promise.all([
+          supabase
+            .from("wellness_hubs")
+            .select("id,slug,name,hero_title,hero_description")
+            .eq("is_active", true)
+            .order("display_order"),
+          supabase
+            .from("categories")
+            .select("id,slug,name,image_url")
+            .eq("is_active", true)
+            .order("display_order"),
+        ]);
+
+        const hubs = (hubResponse.data || []) as HubRow[];
+        const categories = (categoryResponse.data || []) as CategoryRow[];
+        const supplementalCategories = EXTRA_CONCERNS.flatMap((concern) => {
+          if (hubs.some((hub) => concern.hubPattern.test(`${hub.slug} ${hub.name} ${hub.hero_title}`))) return [];
+          const category = categories.find((item) => item.slug === concern.categorySlug);
+          return category ? [{ concern, category }] : [];
+        });
+
+        const [hubMedia, categoryMedia] = await Promise.all([
+          getHeroMedia("wellness_hub", hubs.map((hub) => hub.id)),
+          getHeroMedia("category", supplementalCategories.map(({ category }) => category.id)),
+        ]);
+
+        if (!active) return;
+
+        const hubCards: ConcernCard[] = hubs.map((hub) => {
+          const media = hubMedia[hub.id];
+          return {
+            key: `hub-${hub.id}`,
+            href: `/wellness/${hub.slug}`,
+            title: hub.name || hub.hero_title,
+            description: hub.hero_description,
+            imageUrl: media?.media_url || fallbackForHub(hub.slug, hub.name),
+            imageAlt: media?.alt_text || `${hub.name} wellness photography`,
+            focalPosition: focalObjectPosition(media?.focal_position),
+            filters: filtersForHub(hub.slug, hub.name),
+            cta: "Explore this wellness guide",
+          };
+        });
+
+        const extraCards: ConcernCard[] = supplementalCategories.map(({ concern, category }) => {
+          const media = categoryMedia[category.id];
+          return {
+            key: `category-${category.id}`,
+            href: `/category/${category.slug}`,
+            title: concern.title,
+            description: concern.description,
+            imageUrl: media?.media_url || category.image_url || concern.fallbackImage,
+            imageAlt: media?.alt_text || `${concern.title} wellness photography`,
+            focalPosition: focalObjectPosition(media?.focal_position),
+            filters: [concern.filter],
+            cta: "Explore this category",
+          };
+        });
+
+        setCards([...hubCards, ...extraCards]);
+      } catch {
+        if (active) setCards([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadCards();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const availableFilters = useMemo(
+    () => FILTER_OPTIONS.filter((filter) => filter === "All" || cards.some((card) => card.filters.includes(filter))),
+    [cards],
+  );
+
+  const visibleCards = useMemo(
+    () => selectedFilter === "All" ? cards : cards.filter((card) => card.filters.includes(selectedFilter)),
+    [cards, selectedFilter],
+  );
+
   return (
-    <section id="health-goals" className="py-16 bg-muted/30">
-      <div className="container mx-auto px-4 max-w-6xl">
-        <div className="text-center mb-10">
-          <p className="text-accent font-semibold uppercase tracking-wider text-xs mb-2">Shop by Health Goal</p>
-          <h2 className="text-2xl md:text-4xl font-bold mb-3">What's bothering you today?</h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Pick the area you'd like help with, we'll show you the right natural supplements and guidance.
+    <section id="health-goals" className="bg-muted/30 py-12 md:py-16">
+      <div className="container mx-auto max-w-6xl px-4">
+        <div className="mb-7 text-center md:mb-9">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-accent">Shop by Health Goal</p>
+          <h2 className="mb-3 text-2xl font-bold md:text-4xl">What's bothering you today?</h2>
+          <p className="mx-auto max-w-2xl text-sm text-muted-foreground md:text-base">
+            Choose an area to explore clear product information and practical wellness guidance.
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-          {goals.map(({ slug, icon: Icon, title, copy, cta }) => (
-            <Link
-              key={slug}
-              to={`/wellness/${slug}`}
-              className="group bg-card border border-border rounded-2xl p-5 md:p-6 hover:shadow-elegant hover:border-primary/40 transition-all"
-            >
-              <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                <Icon className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-lg mb-2 group-hover:text-primary transition-colors">{title}</h3>
-              <p className="text-sm text-muted-foreground mb-4 leading-relaxed">{copy}</p>
-              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-                {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </span>
-            </Link>
-          ))}
-        </div>
-
-        {/* Start Here block */}
-        <div className="mt-12 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 border border-primary/20 rounded-3xl p-6 md:p-10 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent text-accent-foreground mb-4">
-            <HelpCircle className="w-6 h-6" />
+        {availableFilters.length > 1 && (
+          <div className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:overflow-visible sm:px-0">
+            <div className="flex w-max gap-2 sm:mx-auto sm:w-fit sm:flex-wrap" role="group" aria-label="Filter wellness topics">
+              {availableFilters.map((filter) => (
+                <Button
+                  key={filter}
+                  type="button"
+                  size="sm"
+                  variant={selectedFilter === filter ? "secondary" : "outline"}
+                  className="shrink-0 rounded-full"
+                  aria-pressed={selectedFilter === filter}
+                  onClick={() => setSelectedFilter(filter)}
+                >
+                  {filter}
+                </Button>
+              ))}
+            </div>
           </div>
-          <h3 className="text-xl md:text-2xl font-bold mb-2">Not sure where to start?</h3>
-          <p className="text-muted-foreground max-w-xl mx-auto mb-6">
-            Tell our wellness team about your concern on WhatsApp. We'll recommend the right supplement for your body. Free, no pressure.
+        )}
+
+        {loading ? (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5" aria-label="Loading wellness topics" aria-busy="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="aspect-[4/3] min-h-40 animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        ) : visibleCards.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+            {visibleCards.map((card) => (
+              <Link
+                key={card.key}
+                to={card.href}
+                className="group relative isolate block aspect-[4/3] min-h-40 overflow-hidden rounded-lg border border-border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <img
+                  src={card.imageUrl}
+                  alt={card.imageAlt}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  style={{ objectPosition: card.focalPosition }}
+                />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground/95 via-foreground/55 to-transparent" aria-hidden="true" />
+                <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
+                  <h3 className="line-clamp-2 text-sm font-bold text-background sm:text-lg">{card.title}</h3>
+                  <p className="mt-1 hidden line-clamp-2 text-xs text-background/85 sm:block">{card.description}</p>
+                  <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-background sm:text-sm">
+                    {card.cta}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            <p>No wellness areas are available right now.</p>
+            <Link to="/wellness" className="mt-2 inline-flex items-center gap-1 font-semibold text-primary">
+              Browse wellness guides <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        )}
+
+        <div className="mt-8 rounded-lg border border-primary/20 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 p-6 text-center md:mt-12 md:p-10">
+          <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
+            <HelpCircle className="h-6 w-6" />
+          </div>
+          <h3 className="mb-2 text-xl font-bold md:text-2xl">Not sure where to start?</h3>
+          <p className="mx-auto mb-6 max-w-xl text-muted-foreground">
+            Tell our wellness team about your concern on WhatsApp. We'll help you find the right information, with no pressure.
           </p>
           <a
             href="https://wa.me/254795454053?text=Hi%2C%20I%27m%20not%20sure%20which%20supplement%20fits%20me.%20Can%20you%20help%3F"
             onClick={() => trackWhatsAppClick(undefined, "shop_by_goal")}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-accent text-accent-foreground font-bold hover:scale-105 transition-transform"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-bold text-accent-foreground transition-transform hover:scale-105"
           >
             Talk to a Wellness Expert
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="h-4 w-4" />
           </a>
         </div>
       </div>
