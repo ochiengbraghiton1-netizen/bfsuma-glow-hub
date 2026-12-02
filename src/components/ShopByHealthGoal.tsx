@@ -222,7 +222,7 @@ const ShopByHealthGoal = () => {
                   type="button"
                   size="sm"
                   variant={selectedFilter === filter ? "secondary" : "outline"}
-                  className="shrink-0 rounded-full"
+                  className="shrink-0 rounded-full transition-colors duration-200 motion-reduce:transition-none"
                   aria-pressed={selectedFilter === filter}
                   onClick={() => setSelectedFilter(filter)}
                 >
@@ -245,21 +245,27 @@ const ShopByHealthGoal = () => {
               <Link
                 key={card.key}
                 to={card.href}
-                className="group relative isolate block aspect-[4/3] min-h-40 overflow-hidden rounded-lg border border-border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                aria-label={`${card.title}. ${card.cta}`}
+                className="group relative isolate block aspect-[3/4] min-h-40 overflow-hidden rounded-lg border border-border bg-muted transition-transform duration-200 ease-out active:scale-[0.98] motion-reduce:animate-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 animate-in fade-in slide-in-from-bottom-2 duration-300 md:aspect-[4/3]"
               >
                 <img
                   src={card.imageUrl}
                   alt={card.imageAlt}
                   loading="lazy"
                   decoding="async"
-                  className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
                   style={{ objectPosition: card.focalPosition }}
                 />
-                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground/95 via-foreground/55 to-transparent" aria-hidden="true" />
+                <div className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-foreground/90 via-foreground/45 to-transparent" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                  <h3 className="line-clamp-2 text-sm font-bold text-background sm:text-lg">{card.title}</h3>
+                  <div className="flex items-end gap-2">
+                    <h3 className="min-w-0 flex-1 line-clamp-3 text-sm font-bold text-background sm:line-clamp-2 sm:text-lg">{card.title}</h3>
+                    <span className="mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-sm sm:hidden" aria-hidden="true">
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
                   <p className="mt-1 hidden line-clamp-2 text-xs text-background/85 sm:block">{card.description}</p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-background sm:text-sm">
+                  <span className="mt-2 hidden items-center gap-1 text-xs font-semibold text-background sm:inline-flex sm:text-sm">
                     {card.cta}
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </span>
