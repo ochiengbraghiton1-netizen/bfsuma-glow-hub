@@ -193,7 +193,7 @@ const ShopByHealthGoal = () => {
   }, []);
 
   const availableFilters = useMemo(
-    () => FILTER_OPTIONS.filter((filter) => filter === "All" || cards.some((card) => card.filters.includes(filter))),
+    () => FILTER_OPTIONS.filter((filter) => filter === "All" || cards.some((card) => card.filters.some((item) => item === filter))),
     [cards],
   );
 
