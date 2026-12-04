@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, type ReactNode } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,10 +9,11 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { autoLinkProducts } from "@/lib/auto-link-products";
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { generateProductAltText, generateBlogAltText } from "@/lib/image-seo";
-import { fetchContentMedia, MediaMap, focalObjectPosition, heroOverlayClass, heroTextPanelClass, HERO_TEXT_SHADOW } from "@/lib/content-media";
+import { fetchContentMedia, MediaMap, focalObjectPosition, heroOverlayClass } from "@/lib/content-media";
 import { storageFittedSrcSet, storageSrcSet, SIZES_CARD, SIZES_CARD_WIDE } from "@/lib/image-url";
 import ContentMediaBlock from "@/components/ContentMediaBlock";
 import WellnessStorySwitcher from "@/components/WellnessStorySwitcher";
+import { useInView } from "@/hooks/use-in-view";
 
 interface Hub {
   id: string;
@@ -35,6 +36,19 @@ interface Post { id: string; title: string; slug: string; excerpt: string | null
 const SITE = "https://bfsumaroyal.com";
 const WHATSAPP = "https://wa.me/254795454053";
 const CITIES = ["Nairobi","Mombasa","Kisumu","Nakuru","Eldoret","Kakamega","Thika","Nyeri","Machakos","Kitale"];
+
+const ScrollReveal = ({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) => {
+  const [ref, isInView] = useInView<HTMLDivElement>({ threshold: 0.08, rootMargin: "0px 0px -32px 0px", triggerOnce: true });
+  return (
+    <div
+      ref={ref}
+      className={`transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none ${isInView ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"} ${className}`}
+      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
+    >
+      {children}
+    </div>
+  );
+};
 
 // Strip HTML tags for short benefit snippet
 const stripHtml = (html: string | null, max = 140): string => {
@@ -146,6 +160,7 @@ const WellnessHubPage = () => {
 
   const heroImage = media.hero?.media_type === "image" ? media.hero : null;
   const heroVideo = media.hero?.media_type === "video" ? media.hero : null;
+  const hasHeroVisual = Boolean(heroImage || heroVideo);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -164,69 +179,80 @@ const WellnessHubPage = () => {
       <Header />
       <main className="flex-1 pt-20">
         {/* Hero */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-secondary via-secondary/90 to-primary/80 text-white py-16">
-          <div className={`relative z-10 container mx-auto px-4 text-left ${media.hero ? "max-w-6xl grid md:grid-cols-2 gap-8 lg:gap-10 items-center" : "max-w-4xl"}`}>
-            <div className={heroImage ? `max-w-2xl text-left ${heroTextPanelClass(heroImage.overlay_level)}` : media.hero ? "max-w-2xl text-left" : "text-left"}>
-              <div className="inline-flex items-center gap-2 mb-4 text-accent">
-                <Sparkles className="w-5 h-5" />
-                <span className="uppercase tracking-wider text-xs font-semibold">Wellness Hub</span>
-              </div>
-              <h1 className={`text-3xl md:text-5xl font-bold mb-4 ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{hub.hero_title}</h1>
-              <p className={`text-lg text-white/90 mb-8 max-w-2xl ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{hub.hero_description}</p>
-              <div className="flex flex-wrap gap-3 justify-start">
-                <a href={`${WHATSAPP}?text=Hi, I'd like guidance on ${encodeURIComponent(hub.name)}.`} onClick={() => trackWhatsAppClick(hub.name, "wellness_hub")} target="_blank" rel="noopener noreferrer"
-                   className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-accent text-accent-foreground font-bold hover:scale-105 transition-transform">
-                  <Phone className="w-4 h-4" /> Free WhatsApp Consultation
-                </a>
-                {products.length > 0 ? (
-                  <a href="#recommended-products" className="inline-flex items-center gap-2 h-12 px-6 rounded-full border-2 border-white/30 text-white hover:bg-white/10 font-semibold">
-                    <ShoppingBag className="w-4 h-4" /> View Recommended Products
-                  </a>
-                ) : (
-                  <Link to="/products" className="inline-flex items-center gap-2 h-12 px-6 rounded-full border-2 border-white/30 text-white hover:bg-white/10 font-semibold">
-                    <ShoppingBag className="w-4 h-4" /> Shop All Products
-                  </Link>
-                )}
-              </div>
-            </div>
+        <section className={hasHeroVisual ? "relative bg-background pb-8 md:pb-10 lg:py-12" : "relative overflow-hidden bg-gradient-to-br from-secondary via-secondary/90 to-primary/80 py-16 text-primary-foreground"}>
+          <div className={`mx-auto grid grid-cols-1 items-center ${hasHeroVisual ? "max-w-7xl gap-0 lg:grid-cols-2 lg:gap-12 lg:px-8" : "container max-w-4xl px-4"}`}>
             {heroImage && (
-              <figure className="w-full md:justify-self-end">
-                <div className="relative">
-                <img
-                  src={heroImage.media_url}
-                  alt={heroImage.alt_text}
-                  loading="eager"
-                  decoding="async"
-                  className="w-full aspect-[4/5] md:aspect-[4/5] max-h-[520px] object-cover rounded-3xl shadow-elegant"
-                  style={{ objectPosition: focalObjectPosition(heroImage.focal_position) }}
-                />
-                {heroOverlayClass(heroImage.overlay_level) && (
-                  <div aria-hidden="true" className={`absolute inset-0 rounded-3xl ${heroOverlayClass(heroImage.overlay_level)}`} />
-                )}
+              <figure className="relative order-1 w-full md:mx-auto md:max-w-[34rem] lg:order-2 lg:max-w-none">
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted md:rounded-2xl lg:h-[min(74svh,42rem)] lg:aspect-auto lg:shadow-elegant">
+                  <img
+                    src={heroImage.media_url}
+                    srcSet={storageSrcSet(heroImage.media_url, [480, 768, 1024, 1440])}
+                    sizes="(max-width: 1023px) 100vw, 50vw"
+                    alt={heroImage.alt_text}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover"
+                    style={{ objectPosition: focalObjectPosition(heroImage.focal_position) }}
+                  />
+                  {heroOverlayClass(heroImage.overlay_level) && (
+                    <div aria-hidden="true" className={`absolute inset-0 ${heroOverlayClass(heroImage.overlay_level)}`} />
+                  )}
+                  {heroImage.caption && (
+                    <figcaption className="absolute inset-x-3 bottom-3 rounded-md bg-background/90 px-3 py-2 text-sm text-foreground md:inset-x-4 md:bottom-4">
+                      {heroImage.caption}
+                    </figcaption>
+                  )}
                 </div>
-                {heroImage.caption && <figcaption className="mt-3 text-sm text-white/80">{heroImage.caption}</figcaption>}
               </figure>
             )}
             {heroVideo && (
-              <ContentMediaBlock item={heroVideo} className="lg:justify-self-end w-full [&_h2]:text-white [&_figcaption]:text-white/80" rounded="rounded-3xl shadow-elegant" />
+              <ContentMediaBlock
+                item={heroVideo}
+                className="order-1 w-full md:mx-auto md:max-w-[34rem] lg:order-2 lg:max-w-none [&_figcaption]:text-muted-foreground [&_h2]:text-foreground [&_video]:aspect-[4/5] [&_video]:h-full [&_video]:object-cover"
+                rounded="rounded-none md:rounded-2xl shadow-elegant"
+              />
             )}
+            <ScrollReveal className={hasHeroVisual ? "relative z-10 order-2 -mt-6 rounded-t-2xl border border-border/70 bg-card px-5 pb-2 pt-6 shadow-elegant sm:px-8 lg:order-1 lg:mx-0 lg:mt-0 lg:max-w-none lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:shadow-none" : "text-left"}>
+              <div className="mb-4 inline-flex items-center gap-2 text-primary">
+                <Sparkles className="h-5 w-5" />
+                <span className="text-xs font-semibold uppercase tracking-wider">Wellness Hub</span>
+              </div>
+              <h1 className={`mb-4 text-3xl font-bold sm:text-4xl lg:text-5xl ${hasHeroVisual ? "text-foreground" : "text-primary-foreground"}`}>{hub.hero_title}</h1>
+              <p className={`mb-8 max-w-2xl text-base sm:text-lg ${hasHeroVisual ? "text-muted-foreground" : "text-primary-foreground/90"}`}>{hub.hero_description}</p>
+              <div className="flex flex-col justify-start gap-3 sm:flex-row sm:flex-wrap">
+                <a href={`${WHATSAPP}?text=Hi, I'd like guidance on ${encodeURIComponent(hub.name)}.`} onClick={() => trackWhatsAppClick(hub.name, "wellness_hub")} target="_blank" rel="noopener noreferrer"
+                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-6 font-bold text-accent-foreground transition-transform hover:scale-[1.02] sm:w-auto">
+                  <Phone className="h-4 w-4" /> Free WhatsApp Consultation
+                </a>
+                {products.length > 0 ? (
+                  <a href="#recommended-products" className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 px-6 font-semibold transition-colors sm:w-auto ${hasHeroVisual ? "border-border text-foreground hover:bg-muted" : "border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10"}`}>
+                    <ShoppingBag className="h-4 w-4" /> View Recommended Products
+                  </a>
+                ) : (
+                  <Link to="/products" className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 px-6 font-semibold transition-colors sm:w-auto ${hasHeroVisual ? "border-border text-foreground hover:bg-muted" : "border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10"}`}>
+                    <ShoppingBag className="h-4 w-4" /> Shop All Products
+                  </Link>
+                )}
+              </div>
+            </ScrollReveal>
           </div>
         </section>
 
         {/* Recognition and desired outcome share one compact switcher. */}
         {media.recognition && media.desired_outcome ? (
           <section className="py-8 bg-background">
-            <div className="container mx-auto px-4 max-w-5xl">
+            <ScrollReveal className="container mx-auto px-4 max-w-5xl">
               <WellnessStorySwitcher
                 key={`${media.recognition.media_url}-${media.desired_outcome.media_url}`}
                 recognition={media.recognition}
                 desiredOutcome={media.desired_outcome}
               />
-            </div>
+            </ScrollReveal>
           </section>
         ) : (media.recognition || media.desired_outcome) && (
           <section className="py-12 bg-background">
-            <div className="container mx-auto px-4 max-w-5xl grid md:grid-cols-2 gap-8 items-center">
+            <ScrollReveal className="container mx-auto px-4 max-w-5xl grid md:grid-cols-2 gap-8 items-center">
               <div>
                 <h2 className="text-2xl md:text-3xl font-bold mb-3">
                   {media.recognition?.heading || media.desired_outcome?.heading || "Wellness story"}
@@ -236,14 +262,14 @@ const WellnessHubPage = () => {
                 )}
               </div>
               <ContentMediaBlock item={media.recognition || media.desired_outcome} className="w-full" showHeading={false} />
-            </div>
+            </ScrollReveal>
           </section>
         )}
 
         {/* RECOMMENDED PRODUCTS — moved ABOVE educational content */}
         {products.length > 0 && (
           <section id="recommended-products" className="py-12 md:py-16 bg-muted/40 border-b border-border">
-            <div className="container mx-auto px-4 max-w-6xl">
+            <ScrollReveal className="container mx-auto px-4 max-w-6xl">
               <div className="text-center mb-10">
                 <div className="inline-flex items-center gap-2 mb-2 text-primary">
                   <Sparkles className="w-4 h-4" />
@@ -259,11 +285,11 @@ const WellnessHubPage = () => {
                 </div>
               )}
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {products.map((p) => {
+                {products.map((p, index) => {
                   const benefitText = p.benefit || stripHtml(p.description, 120);
                   const waMsg = encodeURIComponent(`Hi, I'd like to order ${p.name} (${hub.name}).\n\nPage: ${canonical}`);
                   return (
-                    <div key={p.id} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-elegant transition-all flex flex-col">
+                    <ScrollReveal key={p.id} delay={Math.min(index * 70, 350)} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-elegant">
                       <Link to={`/product/${p.slug}`} className="block aspect-square overflow-hidden rounded-xl bg-muted/30 mx-2 mt-2">
                         {p.image_url ? (
                           <img src={p.image_url} srcSet={storageFittedSrcSet(p.image_url)} sizes={SIZES_CARD} width={400} height={400} alt={generateProductAltText(p.name)} className="w-full h-full object-contain p-1 rounded-xl transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.015]" loading="lazy" decoding="async" />
@@ -289,7 +315,7 @@ const WellnessHubPage = () => {
                           </a>
                         </div>
                       </div>
-                    </div>
+                    </ScrollReveal>
                   );
                 })}
               </div>
@@ -309,7 +335,7 @@ const WellnessHubPage = () => {
                   ))}
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
           </section>
         )}
 
@@ -317,15 +343,15 @@ const WellnessHubPage = () => {
         {(linkedIntro || media.education) && (
           <section className="py-12 bg-background">
             {media.education ? (
-              <div className="container mx-auto px-4 max-w-6xl grid lg:grid-cols-2 gap-10 items-start">
+              <ScrollReveal className="container mx-auto px-4 max-w-6xl grid lg:grid-cols-2 gap-10 items-start">
                 {linkedIntro && <div className="order-2 prose dark:prose-invert lg:order-1" dangerouslySetInnerHTML={{ __html: linkedIntro }} />}
                 <div className={`order-1 w-full lg:sticky lg:top-24 ${linkedIntro ? "lg:order-2" : ""}`}>
                   {media.education.heading && <h2 className="text-2xl font-bold mb-4">{media.education.heading}</h2>}
                   <ContentMediaBlock item={media.education} showHeading={false} />
                 </div>
-              </div>
+              </ScrollReveal>
             ) : (
-              <div className="container mx-auto px-4 max-w-3xl prose dark:prose-invert" dangerouslySetInnerHTML={{ __html: linkedIntro }} />
+              <ScrollReveal className="container mx-auto px-4 max-w-3xl prose dark:prose-invert" dangerouslySetInnerHTML={{ __html: linkedIntro }} />
             )}
           </section>
         )}
@@ -333,7 +359,7 @@ const WellnessHubPage = () => {
         {/* Articles */}
         {articles.length > 0 && (
           <section className="py-12 bg-muted/30">
-            <div className="container mx-auto px-4 max-w-6xl">
+            <ScrollReveal className="container mx-auto px-4 max-w-6xl">
               <div className="flex items-center justify-center gap-2 mb-2"><BookOpen className="w-5 h-5 text-primary" /><h2 className="text-2xl md:text-3xl font-bold text-center">Related Articles</h2></div>
               <p className="text-muted-foreground text-center mb-10">Deep-dive guides to help you make informed choices.</p>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -347,13 +373,13 @@ const WellnessHubPage = () => {
                   </Link>
                 ))}
               </div>
-            </div>
+            </ScrollReveal>
           </section>
         )}
 
         {/* City availability */}
         <section className="py-10 bg-background">
-          <div className="container mx-auto px-4 max-w-3xl text-center">
+          <ScrollReveal className="container mx-auto px-4 max-w-3xl text-center">
             <h2 className="text-xl font-bold mb-4 flex items-center justify-center gap-2"><MapPin className="w-5 h-5 text-primary" /> Available across Kenya</h2>
             <div className="flex flex-wrap justify-center gap-2">
               {CITIES.map((c) => (
@@ -362,24 +388,24 @@ const WellnessHubPage = () => {
                 </Link>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </section>
 
         {/* Trust */}
         {media.trust && (
           <section className="py-12 bg-background">
-            <div className="container mx-auto px-4 max-w-4xl text-center">
+            <ScrollReveal className="container mx-auto px-4 max-w-4xl text-center">
               <h2 className="text-2xl md:text-3xl font-bold mb-3">{media.trust.heading || "Real people, real support"}</h2>
               {media.trust.caption && <p className="text-muted-foreground mb-6">{media.trust.caption}</p>}
               <ContentMediaBlock item={{ ...media.trust, caption: null }} className="w-full" showHeading={false} />
-            </div>
+            </ScrollReveal>
           </section>
         )}
 
         {/* FAQ */}
         {hub.faq?.length > 0 && (
           <section className="py-12 bg-muted/30">
-            <div className="container mx-auto px-4 max-w-3xl">
+            <ScrollReveal className="container mx-auto px-4 max-w-3xl">
               <div className="flex items-center justify-center gap-2 mb-6"><HelpCircle className="w-6 h-6 text-primary" /><h2 className="text-2xl md:text-3xl font-bold">Frequently Asked Questions</h2></div>
               <Accordion type="single" collapsible className="space-y-3">
                 {hub.faq.map((f, i) => {
@@ -396,13 +422,13 @@ const WellnessHubPage = () => {
                   );
                 })}
               </Accordion>
-            </div>
+            </ScrollReveal>
           </section>
         )}
 
         {/* Final CTA */}
         <section className="py-12 bg-gradient-to-br from-primary to-secondary text-white">
-          <div className="container mx-auto px-4 max-w-3xl text-center">
+          <ScrollReveal className="container mx-auto px-4 max-w-3xl text-center">
             {media.closing && (
               <div className="mb-8 max-w-2xl mx-auto">
                 {media.closing.heading && <h2 className="text-2xl font-bold mb-4">{media.closing.heading}</h2>}
@@ -415,17 +441,17 @@ const WellnessHubPage = () => {
                className="inline-flex items-center gap-2 h-12 px-8 rounded-full bg-accent text-accent-foreground font-bold hover:scale-105 transition-transform">
               <Phone className="w-4 h-4" /> Free WhatsApp Consultation
             </a>
-          </div>
+          </ScrollReveal>
         </section>
 
         {/* Internal links */}
         <section className="py-10 border-t border-border bg-muted/30">
-          <div className="container mx-auto px-4 max-w-4xl text-center">
+          <ScrollReveal className="container mx-auto px-4 max-w-4xl text-center">
             <h3 className="font-bold mb-4">Explore other wellness hubs</h3>
             <Link to="/wellness" className="inline-flex items-center gap-2 text-primary font-semibold hover:underline">
               View all hubs <ArrowRight className="w-4 h-4" />
             </Link>
-          </div>
+          </ScrollReveal>
         </section>
       </main>
       <Footer />
