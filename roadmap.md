@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Apply photo-first, gently animated text overlays across wellness, city, and category media sections.
+- [ ] Complete rich-text tables, safe Markdown/HTML import, and image uploads with alt text/alignment.
+- [ ] Add responsive table styling to published rich-text content.
+
 - [x] Compact phone shop search/categories and place the single Filters/Sort row outside the phone sticky area.
 - [x] Verify phone card visibility, working controls, and unchanged desktop sticky geometry.
 
