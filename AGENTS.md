@@ -9,3 +9,4 @@
 - Use one shared ScrollReveal component for viewport-triggered reveals, because wellness, city, and category sections need consistent timing and reduced-motion behavior.
 - Layer managed image headings and captions inside ContentMediaBlock, with matching photo-first page headers, because visual stories should feel consistent across wellness, city, and category pages.
 - Use TipTap table extensions with responsive table overflow styles in rich-text content, because editorial tables must remain editable and usable on phones.
+- Keep direct TipTap packages on the same exact release, because mixed versions can import APIs missing from the installed core.
