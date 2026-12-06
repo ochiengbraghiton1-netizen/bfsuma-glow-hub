@@ -2,6 +2,10 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
+import { Table } from '@tiptap/extension-table';
+import TableRow from '@tiptap/extension-table-row';
+import TableHeader from '@tiptap/extension-table-header';
+import TableCell from '@tiptap/extension-table-cell';
 import Youtube from '@tiptap/extension-youtube';
 import Placeholder from '@tiptap/extension-placeholder';
 import Underline from '@tiptap/extension-underline';
@@ -40,8 +44,19 @@ import {
   AlertTriangle,
   Indent,
   Outdent,
+  Grid3X3,
+  Rows3,
+  Columns3,
+  Table2,
+  Plus,
+  Minus,
+  Trash2,
+  FileInput,
+  Eye,
 } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 import {
   Dialog,
   DialogContent,
@@ -51,6 +66,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -94,6 +110,50 @@ const MenuButton = ({
 
 const Divider = () => <div className="w-px h-6 bg-border mx-0.5 shrink-0" />;
 
+const AlignedImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      alignment: {
+        default: 'center',
+        parseHTML: (element: HTMLElement) => element.getAttribute('data-alignment') || 'center',
+        renderHTML: (attributes: { alignment?: string }) => {
+          const alignment = attributes.alignment === 'left' || attributes.alignment === 'right' ? attributes.alignment : 'center';
+          return {
+            'data-alignment': alignment,
+            style: `display:block;margin-left:${alignment === 'right' ? 'auto' : alignment === 'center' ? 'auto' : '0'};margin-right:${alignment === 'left' ? 'auto' : '0'}`,
+          };
+        },
+      },
+    };
+  },
+});
+
+const sanitizeImportedContent = async (source: string): Promise<string> => {
+  const parsed = /<\s*[a-z][\s\S]*>/i.test(source)
+    ? source
+    : await marked.parse(source, { gfm: true, breaks: false });
+  const document = new DOMParser().parseFromString(parsed, 'text/html');
+
+  document.querySelectorAll('iframe').forEach((frame) => {
+    const src = frame.getAttribute('src');
+    let approved = false;
+    try {
+      const url = new URL(src || '', window.location.origin);
+      approved = ['youtube.com', 'www.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(url.hostname)
+        && url.pathname.startsWith('/embed/');
+    } catch {
+      approved = false;
+    }
+    if (!approved) frame.remove();
+  });
+
+  return DOMPurify.sanitize(document.body.innerHTML, {
+    ADD_TAGS: ['iframe'],
+    ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'referrerpolicy', 'title', 'width', 'height'],
+  });
+};
+
 const RichTextEditor = ({
   content,
   onChange,
@@ -106,12 +166,24 @@ const RichTextEditor = ({
   const [linkNewTab, setLinkNewTab] = useState(true);
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
+  const [imageAlt, setImageAlt] = useState('');
+  const [imageAlignment, setImageAlignment] = useState<'left' | 'center' | 'right'>('center');
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const [pendingImage, setPendingImage] = useState<File | null>(null);
+  const [uploadAlt, setUploadAlt] = useState('');
+  const [uploadAlignment, setUploadAlignment] = useState<'left' | 'center' | 'right'>('center');
   const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [importSource, setImportSource] = useState('');
+  const [importPreview, setImportPreview] = useState('');
+  const [importPreviewError, setImportPreviewError] = useState('');
+  const [previewingImport, setPreviewingImport] = useState(false);
   const [showHtml, setShowHtml] = useState(false);
   const [h1Count, setH1Count] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
   const { toast } = useToast();
 
   const editor = useEditor({
@@ -154,11 +226,18 @@ const RichTextEditor = ({
           class: 'text-primary underline cursor-pointer',
         },
       }),
-      Image.configure({
+      AlignedImage.configure({
         HTMLAttributes: {
           class: 'max-w-full h-auto rounded-lg my-4',
         },
       }),
+      Table.configure({
+        resizable: true,
+        HTMLAttributes: { class: 'rich-text-table' },
+      }),
+      TableRow,
+      TableHeader,
+      TableCell,
       Youtube.configure({
         width: 640,
         height: 360,
@@ -233,12 +312,30 @@ const RichTextEditor = ({
   }, [editor, linkUrl, linkNewTab]);
 
   const addImageByUrl = useCallback(() => {
-    if (imageUrl && editor) {
-      chain().focus().setImage({ src: imageUrl }).run();
+    if (imageUrl && imageAlt.trim() && editor) {
+      let safeUrl: URL;
+      try {
+        safeUrl = new URL(imageUrl);
+      } catch {
+        toast({ title: 'Invalid image URL', description: 'Use a valid HTTPS or HTTP image link.', variant: 'destructive' });
+        return;
+      }
+      if (!['https:', 'http:'].includes(safeUrl.protocol)) {
+        toast({ title: 'Invalid image URL', description: 'Use a valid HTTPS or HTTP image link.', variant: 'destructive' });
+        return;
+      }
+      const selection = savedSelectionRef.current;
+      if (selection) {
+        editor.commands.insertContentAt(selection, { type: 'image', attrs: { src: safeUrl.toString(), alt: imageAlt.trim(), alignment: imageAlignment } });
+      } else {
+        chain().focus().setImage({ src: safeUrl.toString(), alt: imageAlt.trim(), alignment: imageAlignment }).run();
+      }
+      savedSelectionRef.current = null;
       setImageUrl('');
+      setImageAlt('');
       setImageDialogOpen(false);
     }
-  }, [editor, imageUrl]);
+  }, [editor, imageUrl, imageAlt, imageAlignment, toast]);
 
   const addYoutube = useCallback(() => {
     if (youtubeUrl && editor) {
@@ -248,25 +345,27 @@ const RichTextEditor = ({
     }
   }, [editor, youtubeUrl]);
 
-  const handleImageUpload = useCallback(async (file: File) => {
-    if (!editor) return;
-    if (!file.type.startsWith('image/')) {
-      toast({ title: 'Invalid file type', description: 'Please upload an image file', variant: 'destructive' });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: 'File too large', description: 'Please upload an image smaller than 5MB', variant: 'destructive' });
-      return;
-    }
+  const handleImageUpload = useCallback(async () => {
+    if (!editor || !pendingImage || !uploadAlt.trim()) return;
     setUploading(true);
     try {
-      const fileExt = file.name.split('.').pop();
+      const file = pendingImage;
+      const fileExt = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
       const fileName = `blog-${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = `blog-images/${fileName}`;
-      const { error: uploadError } = await supabase.storage.from('products').upload(filePath, file, { cacheControl: '31536000' });
+      const { error: uploadError } = await supabase.storage.from('products').upload(filePath, file, { contentType: file.type, cacheControl: '31536000' });
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('products').getPublicUrl(filePath);
-      chain().focus().setImage({ src: publicUrl }).run();
+      const selection = savedSelectionRef.current;
+      if (selection) {
+        editor.commands.insertContentAt(selection, { type: 'image', attrs: { src: publicUrl, alt: uploadAlt.trim(), alignment: uploadAlignment } });
+      } else {
+        chain().focus().setImage({ src: publicUrl, alt: uploadAlt.trim(), alignment: uploadAlignment }).run();
+      }
+      savedSelectionRef.current = null;
+      setPendingImage(null);
+      setUploadAlt('');
+      setUploadDialogOpen(false);
       toast({ title: 'Image uploaded', description: 'Image has been added to the content' });
     } catch (error) {
       console.error('Error uploading image:', error);
@@ -274,13 +373,61 @@ const RichTextEditor = ({
     } finally {
       setUploading(false);
     }
-  }, [editor, toast]);
+  }, [editor, pendingImage, uploadAlt, uploadAlignment, toast]);
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) handleImageUpload(file);
+    if (file) {
+      const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      if (!supportedTypes.includes(file.type)) {
+        toast({ title: 'Invalid file type', description: 'Upload a JPEG, PNG, WebP, or GIF image.', variant: 'destructive' });
+      } else if (file.size > 5 * 1024 * 1024) {
+        toast({ title: 'File too large', description: 'Please upload an image smaller than 5MB', variant: 'destructive' });
+      } else {
+        setPendingImage(file);
+        setUploadAlt('');
+        setUploadAlignment('center');
+        setUploadDialogOpen(true);
+      }
+    }
     if (fileInputRef.current) fileInputRef.current.value = '';
-  }, [handleImageUpload]);
+  }, [toast]);
+
+  const previewImportedContent = useCallback(async () => {
+    setPreviewingImport(true);
+    setImportPreviewError('');
+    try {
+      const safeHtml = await sanitizeImportedContent(importSource);
+      setImportPreview(safeHtml);
+    } catch {
+      setImportPreviewError('This content could not be previewed. Check the pasted text and try again.');
+    } finally {
+      setPreviewingImport(false);
+    }
+  }, [importSource]);
+
+  const applyImportedContent = useCallback(async (mode: 'append' | 'replace') => {
+    if (!editor || !importSource.trim()) return;
+    try {
+      const safeHtml = await sanitizeImportedContent(importSource);
+      if (mode === 'replace') {
+        editor.commands.setContent(safeHtml);
+      } else {
+        const selection = savedSelectionRef.current || {
+          from: editor.state.selection.from,
+          to: editor.state.selection.to,
+        };
+        editor.commands.insertContentAt(selection, safeHtml);
+      }
+      savedSelectionRef.current = null;
+      setImportDialogOpen(false);
+      setImportPreview('');
+      setImportPreviewError('');
+      toast({ title: mode === 'append' ? 'Content added' : 'Content replaced', description: 'Imported content was cleaned and inserted.' });
+    } catch {
+      setImportPreviewError('This content could not be imported. Check the pasted text and try again.');
+    }
+  }, [editor, importSource, toast]);
 
   if (!editor) return null;
 
