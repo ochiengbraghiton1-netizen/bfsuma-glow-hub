@@ -45,7 +45,7 @@ const WellnessStorySwitcher = ({
       </div>
 
       <div className="relative overflow-hidden bg-secondary" aria-live="polite">
-        <div className="relative aspect-[16/9] overflow-hidden bg-muted md:aspect-[4/3]">
+        <div className={`relative overflow-hidden bg-muted ${selected.slot_key === "desired_outcome" && selected.before_media_url ? "aspect-[4/3]" : "aspect-[16/9] md:aspect-[4/3]"}`}>
           {selected.slot_key === "desired_outcome" && selected.before_media_url ? (
             <ContentMediaBlock
               item={{ ...selected, caption: null }}

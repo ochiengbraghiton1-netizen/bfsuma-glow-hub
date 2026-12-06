@@ -48,11 +48,11 @@ import {
   Rows3,
   Columns3,
   Table2,
-  Plus,
   Minus,
   Trash2,
   FileInput,
   Eye,
+  Maximize2,
 } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { marked } from 'marked';
@@ -110,6 +110,29 @@ const MenuButton = ({
 
 const Divider = () => <div className="w-px h-6 bg-border mx-0.5 shrink-0" />;
 
+const AlignmentButtons = ({
+  value,
+  onChange,
+}: {
+  value: 'left' | 'center' | 'right' | 'full';
+  onChange: (alignment: 'left' | 'center' | 'right' | 'full') => void;
+}) => (
+  <div className="flex items-center gap-1" role="group" aria-label="Image alignment">
+    <Button type="button" size="icon" variant={value === 'left' ? 'secondary' : 'outline'} aria-label="Align image left" aria-pressed={value === 'left'} onClick={() => onChange('left')}>
+      <AlignLeft className="h-4 w-4" />
+    </Button>
+    <Button type="button" size="icon" variant={value === 'center' ? 'secondary' : 'outline'} aria-label="Center image" aria-pressed={value === 'center'} onClick={() => onChange('center')}>
+      <AlignCenter className="h-4 w-4" />
+    </Button>
+    <Button type="button" size="icon" variant={value === 'right' ? 'secondary' : 'outline'} aria-label="Align image right" aria-pressed={value === 'right'} onClick={() => onChange('right')}>
+      <AlignRight className="h-4 w-4" />
+    </Button>
+    <Button type="button" size="icon" variant={value === 'full' ? 'secondary' : 'outline'} aria-label="Full-width image" aria-pressed={value === 'full'} onClick={() => onChange('full')}>
+      <Maximize2 className="h-4 w-4" />
+    </Button>
+  </div>
+);
+
 const AlignedImage = Image.extend({
   addAttributes() {
     return {
@@ -118,10 +141,12 @@ const AlignedImage = Image.extend({
         default: 'center',
         parseHTML: (element: HTMLElement) => element.getAttribute('data-alignment') || 'center',
         renderHTML: (attributes: { alignment?: string }) => {
-          const alignment = attributes.alignment === 'left' || attributes.alignment === 'right' ? attributes.alignment : 'center';
+          const alignment = ['left', 'right', 'full'].includes(attributes.alignment || '') ? attributes.alignment : 'center';
           return {
             'data-alignment': alignment,
-            style: `display:block;margin-left:${alignment === 'right' ? 'auto' : alignment === 'center' ? 'auto' : '0'};margin-right:${alignment === 'left' ? 'auto' : '0'}`,
+            style: alignment === 'full'
+              ? 'display:block;width:100%;max-width:100%'
+              : `display:block;margin-left:${alignment === 'right' ? 'auto' : alignment === 'center' ? 'auto' : '0'};margin-right:${alignment === 'left' ? 'auto' : '0'}`,
           };
         },
       },
@@ -145,12 +170,22 @@ const sanitizeImportedContent = async (source: string): Promise<string> => {
     } catch {
       approved = false;
     }
-    if (!approved) frame.remove();
+    if (!approved) {
+      frame.remove();
+    } else if (!frame.parentElement?.matches('[data-youtube-video]')) {
+      const parent = frame.parentNode;
+      if (parent) {
+        const wrapper = document.createElement('div');
+        wrapper.setAttribute('data-youtube-video', '');
+        parent.insertBefore(wrapper, frame);
+        wrapper.appendChild(frame);
+      }
+    }
   });
 
   return DOMPurify.sanitize(document.body.innerHTML, {
     ADD_TAGS: ['iframe'],
-    ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'referrerpolicy', 'title', 'width', 'height'],
+    ADD_ATTR: ['data-youtube-video', 'allow', 'allowfullscreen', 'frameborder', 'referrerpolicy', 'title', 'width', 'height'],
   });
 };
 
@@ -167,11 +202,11 @@ const RichTextEditor = ({
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [imageAlt, setImageAlt] = useState('');
-  const [imageAlignment, setImageAlignment] = useState<'left' | 'center' | 'right'>('center');
+  const [imageAlignment, setImageAlignment] = useState<'left' | 'center' | 'right' | 'full'>('center');
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [pendingImage, setPendingImage] = useState<File | null>(null);
   const [uploadAlt, setUploadAlt] = useState('');
-  const [uploadAlignment, setUploadAlignment] = useState<'left' | 'center' | 'right'>('center');
+  const [uploadAlignment, setUploadAlignment] = useState<'left' | 'center' | 'right' | 'full'>('center');
   const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -440,7 +475,7 @@ const RichTextEditor = ({
 
   return (
     <div className={cn('border border-input rounded-lg bg-background shadow-sm', className)}>
-      <input type="file" ref={fileInputRef} onChange={handleFileSelect} accept="image/*" className="hidden" />
+      <input type="file" ref={fileInputRef} onChange={handleFileSelect} accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" />
 
       {/* Sticky Toolbar */}
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 p-2 border-b border-input bg-muted/50 backdrop-blur-sm rounded-t-lg">
@@ -573,18 +608,57 @@ const RichTextEditor = ({
 
         <Divider />
 
+        {/* Tables */}
+        <MenuButton onClick={() => chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} title="Insert 3 by 3 Table">
+          <Grid3X3 className="h-4 w-4" />
+        </MenuButton>
+        <MenuButton onClick={() => chain().focus().addRowAfter().run()} disabled={!editor.isActive('table')} title="Add Row Below">
+          <Rows3 className="h-4 w-4" />
+        </MenuButton>
+        <MenuButton onClick={() => chain().focus().deleteRow().run()} disabled={!editor.isActive('table')} title="Remove Row">
+          <Minus className="h-4 w-4" />
+        </MenuButton>
+        <MenuButton onClick={() => chain().focus().addColumnAfter().run()} disabled={!editor.isActive('table')} title="Add Column">
+          <Columns3 className="h-4 w-4" />
+        </MenuButton>
+        <MenuButton onClick={() => chain().focus().deleteColumn().run()} disabled={!editor.isActive('table')} title="Remove Column">
+          <Minus className="h-4 w-4" />
+        </MenuButton>
+        <MenuButton onClick={() => chain().focus().toggleHeaderRow().run()} disabled={!editor.isActive('table')} title="Toggle Header Row">
+          <Table2 className="h-4 w-4" />
+        </MenuButton>
+        <MenuButton onClick={() => chain().focus().deleteTable().run()} disabled={!editor.isActive('table')} title="Delete Table">
+          <Trash2 className="h-4 w-4" />
+        </MenuButton>
+
+        <Divider />
+
         {/* Media & links */}
         <MenuButton onClick={() => setLinkDialogOpen(true)} title="Add Link">
           <LinkIcon className="h-4 w-4" />
         </MenuButton>
-        <MenuButton onClick={() => fileInputRef.current?.click()} title="Upload Image" disabled={uploading}>
+        <MenuButton onClick={() => {
+          savedSelectionRef.current = { from: editor.state.selection.from, to: editor.state.selection.to };
+          fileInputRef.current?.click();
+        }} title="Upload Image" disabled={uploading}>
           {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
         </MenuButton>
-        <MenuButton onClick={() => setImageDialogOpen(true)} title="Add Image by URL">
+        <MenuButton onClick={() => {
+          savedSelectionRef.current = { from: editor.state.selection.from, to: editor.state.selection.to };
+          setImageDialogOpen(true);
+        }} title="Add Image by URL">
           <ImageIcon className="h-4 w-4" />
         </MenuButton>
         <MenuButton onClick={() => setYoutubeDialogOpen(true)} title="Add YouTube Video">
           <YoutubeIcon className="h-4 w-4" />
+        </MenuButton>
+        <MenuButton onClick={() => {
+          savedSelectionRef.current = { from: editor.state.selection.from, to: editor.state.selection.to };
+          setImportPreview('');
+          setImportPreviewError('');
+          setImportDialogOpen(true);
+        }} title="Import Markdown or HTML">
+          <FileInput className="h-4 w-4" />
         </MenuButton>
 
         <Divider />
@@ -664,17 +738,92 @@ const RichTextEditor = ({
         <DialogContent className="z-50">
           <DialogHeader>
             <DialogTitle>Add Image by URL</DialogTitle>
-            <DialogDescription>Enter the URL of an image to embed</DialogDescription>
+            <DialogDescription>Provide a descriptive alt text and choose how the image should align.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="image-url">Image URL</Label>
               <Input id="image-url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://example.com/image.jpg" />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="image-alt">Image description</Label>
+              <Input id="image-alt" value={imageAlt} onChange={(e) => setImageAlt(e.target.value)} placeholder="Describe what the image shows" />
+            </div>
+            <AlignmentButtons value={imageAlignment} onChange={setImageAlignment} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setImageDialogOpen(false)}>Cancel</Button>
-            <Button onClick={addImageByUrl}>Add Image</Button>
+            <Button onClick={addImageByUrl} disabled={!imageUrl || !imageAlt.trim()}>Add Image</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Uploaded Image Details */}
+      <Dialog open={uploadDialogOpen} onOpenChange={(open) => {
+        setUploadDialogOpen(open);
+        if (!open && !uploading) setPendingImage(null);
+      }}>
+        <DialogContent className="z-50">
+          <DialogHeader>
+            <DialogTitle>Describe this image</DialogTitle>
+            <DialogDescription>{pendingImage?.name || 'Add accessibility text and alignment before inserting.'}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="uploaded-image-alt">Image description</Label>
+              <Input id="uploaded-image-alt" value={uploadAlt} onChange={(e) => setUploadAlt(e.target.value)} placeholder="Describe what the image shows" />
+            </div>
+            <AlignmentButtons value={uploadAlignment} onChange={setUploadAlignment} />
+            <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, or GIF; up to 5 MB.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUploadDialogOpen(false)} disabled={uploading}>Cancel</Button>
+            <Button onClick={handleImageUpload} disabled={!pendingImage || !uploadAlt.trim() || uploading}>
+              {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+              Upload and Insert
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Markdown / HTML Import */}
+      <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+        <DialogContent className="z-50 max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Import Markdown or HTML</DialogTitle>
+            <DialogDescription>Paste article content, preview the cleaned result, then append it or replace the current draft.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label htmlFor="rich-text-import">Content to import</Label>
+            <Textarea
+              id="rich-text-import"
+              value={importSource}
+              onChange={(event) => {
+                setImportSource(event.target.value);
+                setImportPreview('');
+                setImportPreviewError('');
+              }}
+              placeholder={'# Heading\n\nPaste Markdown or HTML here…'}
+              className="min-h-40 font-mono text-sm"
+            />
+            <div className="flex items-center justify-between gap-3">
+              <Button type="button" variant="outline" onClick={previewImportedContent} disabled={!importSource.trim() || previewingImport}>
+                {previewingImport ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Eye className="mr-2 h-4 w-4" />}
+                Preview cleaned content
+              </Button>
+              <span className="text-xs text-muted-foreground">Unsafe markup and non-YouTube embeds are removed.</span>
+            </div>
+            {importPreviewError && <p role="alert" className="text-sm text-destructive">{importPreviewError}</p>}
+            {importPreview && (
+              <div className="max-h-64 overflow-auto rounded-md border border-border bg-background p-4">
+                <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: importPreview }} />
+              </div>
+            )}
+          </div>
+          <DialogFooter className="flex-col sm:flex-row">
+            <Button variant="outline" onClick={() => setImportDialogOpen(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => applyImportedContent('append')} disabled={!importSource.trim()}>Append at cursor</Button>
+            <Button onClick={() => applyImportedContent('replace')} disabled={!importSource.trim()}>Replace content</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

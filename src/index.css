@@ -301,3 +301,47 @@ html, body {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* Rich-text tables remain readable in the editor and scroll safely on small screens. */
+:is(.ProseMirror, .rich-text-content) table {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+:is(.ProseMirror, .rich-text-content) th,
+:is(.ProseMirror, .rich-text-content) td {
+  min-width: 8rem;
+  border: 1px solid hsl(var(--border));
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+:is(.ProseMirror, .rich-text-content) th {
+  background: hsl(var(--muted));
+  font-weight: 700;
+}
+
+:is(.ProseMirror, .rich-text-content) img[data-alignment="left"] {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+:is(.ProseMirror, .rich-text-content) img[data-alignment="center"] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+:is(.ProseMirror, .rich-text-content) img[data-alignment="right"] {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+:is(.ProseMirror, .rich-text-content) img[data-alignment="full"] {
+  width: 100%;
+  max-width: 100%;
+}

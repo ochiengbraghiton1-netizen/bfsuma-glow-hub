@@ -243,6 +243,7 @@ const LocationPage = ({ location }: { location: LocationData }) => {
                 <ShoppingBag className="w-5 h-5" />
                 View Products
               </a>
+            </div>
             </ScrollReveal>
 
             {heroVideo && (

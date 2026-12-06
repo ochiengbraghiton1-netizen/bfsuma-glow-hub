@@ -81,16 +81,14 @@ const ContentMediaBlock = ({ item, className = "", rounded = "rounded-2xl", show
             decoding="async"
             className="block h-auto w-full"
           />
-          {hasOverlayCopy && (
-            <>
-              <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-secondary/95 via-secondary/60 to-transparent" />
-              <figcaption className={`absolute inset-x-0 bottom-0 z-10 p-4 text-secondary-foreground transition-[opacity,transform] duration-700 ease-out sm:p-6 motion-reduce:transition-none ${isInView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}>
-                {showHeading && item.heading && <h2 className="mb-2 text-xl font-bold sm:text-2xl">{item.heading}</h2>}
-                {item.caption && <p className="max-w-3xl text-sm leading-relaxed sm:text-base">{item.caption}</p>}
-              </figcaption>
-            </>
-          )}
+          {hasOverlayCopy && <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-secondary/95 via-secondary/60 to-transparent" />}
         </div>
+      )}
+      {hasOverlayCopy && (
+        <figcaption className={`absolute inset-x-0 bottom-0 z-10 p-4 text-secondary-foreground transition-[opacity,transform] duration-700 ease-out sm:p-6 motion-reduce:transition-none ${isInView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}>
+          {showHeading && item.heading && <h2 className="mb-2 text-xl font-bold sm:text-2xl">{item.heading}</h2>}
+          {item.caption && <p className="max-w-3xl text-sm leading-relaxed sm:text-base">{item.caption}</p>}
+        </figcaption>
       )}
       {item.media_type === "video" && item.caption && <figcaption className="mt-2 text-sm text-muted-foreground">{item.caption}</figcaption>}
       {hasComparison && item.caption && <figcaption className="mt-2 text-sm text-muted-foreground">{item.caption}</figcaption>}

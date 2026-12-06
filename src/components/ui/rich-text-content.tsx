@@ -27,7 +27,7 @@ const RichTextContent = ({ content, className, autoLinkProductList }: RichTextCo
   return (
     <div
       className={cn(
-        'prose prose-sm dark:prose-invert max-w-none',
+        'rich-text-content prose prose-sm dark:prose-invert max-w-none',
         // Headings
         'prose-h1:text-3xl prose-h1:font-bold prose-h1:mb-4 prose-h1:mt-6',
         'prose-h2:text-2xl prose-h2:font-semibold prose-h2:mb-3 prose-h2:mt-5',

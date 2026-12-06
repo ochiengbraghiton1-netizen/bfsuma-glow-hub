@@ -15,7 +15,7 @@ const ScrollReveal = ({ className, delay = 0, style, ...props }: ScrollRevealPro
   return (
     <div
       ref={ref}
-      className={`transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none ${isInView ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"} ${className || ""}`}
+      className={`transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none motion-reduce:translate-y-0 motion-reduce:opacity-100 ${isInView ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"} ${className || ""}`}
       style={{ ...style, ...(delay ? { transitionDelay: `${delay}ms` } : {}) }}
       {...props}
     />
