@@ -12,8 +12,15 @@ import circulationImage from "@/assets/categories/cardiovascular-health.jpg";
 import wellnessImage from "@/assets/wellness-hero.webp";
 import { focalObjectPosition } from "@/lib/content-media";
 
-type QuickFilter = "Men" | "Women" | "Energy" | "Digestion" | "Joints";
-type FilterOption = "All" | QuickFilter;
+type Audience = "Men" | "Women";
+type AudienceOption = "All" | Audience;
+type Concern =
+  | "Weight & Metabolism"
+  | "Joints & Mobility"
+  | "Digestion & Gut"
+  | "Energy & Fatigue"
+  | "Immunity"
+  | "Sleep & Recovery";
 
 interface HubRow {
   id: string;
@@ -45,7 +52,8 @@ interface ConcernCard {
   imageUrl: string;
   imageAlt: string;
   focalPosition: string;
-  filters: QuickFilter[];
+  audiences: Audience[];
+  concerns: Concern[];
   cta: string;
 }
 
@@ -54,7 +62,8 @@ const EXTRA_CONCERNS = [
     categorySlug: "mens-health",
     title: "Men's Vitality & Prostate Care",
     description: "Explore wellness products for men's vitality and everyday care.",
-    filter: "Men" as const,
+    audiences: ["Men"] as Audience[],
+    concerns: ["Energy & Fatigue"] as Concern[],
     fallbackImage: menHealthImage,
     hubPattern: /men|prostat|vitality/i,
   },
@@ -62,7 +71,8 @@ const EXTRA_CONCERNS = [
     categorySlug: "womens-health",
     title: "Skin Radiance & Natural Glow",
     description: "Find products and guidance for a healthy-looking glow and everyday skin care.",
-    filter: "Women" as const,
+    audiences: ["Women"] as Audience[],
+    concerns: [] as Concern[],
     fallbackImage: womenHealthImage,
     hubPattern: /skin|radiance|natural-glow/i,
   },
@@ -70,13 +80,27 @@ const EXTRA_CONCERNS = [
     categorySlug: "cardiovascular-health",
     title: "Brain Clarity & Circulation",
     description: "Explore wellness products for focus and everyday vitality.",
-    filter: "Energy" as const,
+    audiences: [] as Audience[],
+    concerns: ["Energy & Fatigue"] as Concern[],
     fallbackImage: circulationImage,
     hubPattern: /brain|memory|circulation/i,
   },
 ];
 
-const FILTER_OPTIONS: FilterOption[] = ["All", "Men", "Women", "Energy", "Digestion", "Joints"];
+const AUDIENCE_OPTIONS: { value: AudienceOption; label: string }[] = [
+  { value: "All", label: "All" },
+  { value: "Men", label: "For Men" },
+  { value: "Women", label: "For Women" },
+];
+
+const CONCERN_OPTIONS: Concern[] = [
+  "Weight & Metabolism",
+  "Joints & Mobility",
+  "Digestion & Gut",
+  "Energy & Fatigue",
+  "Immunity",
+  "Sleep & Recovery",
+];
 
 const isMenTopic = (topic: string) => /\bmen('?s)?\b|prostate/i.test(topic) && !/\bwomen/i.test(topic);
 
@@ -90,15 +114,24 @@ const fallbackForHub = (slug: string, name: string) => {
   return wellnessImage;
 };
 
-const filtersForHub = (slug: string, name: string): QuickFilter[] => {
+const audiencesForHub = (slug: string, name: string): Audience[] => {
   const topic = `${slug} ${name}`.toLowerCase();
-  const filters: QuickFilter[] = [];
-  if (isMenTopic(topic)) filters.push("Men");
-  if (/women|hormon|femi|skin/.test(topic)) filters.push("Women");
-  if (/energy|fatigue|vitality|focus|brain|memory|circulation/.test(topic)) filters.push("Energy");
-  if (/digest|bloat|stomach/.test(topic)) filters.push("Digestion");
-  if (/joint|mobility|arthro/.test(topic)) filters.push("Joints");
-  return filters;
+  const audiences: Audience[] = [];
+  if (isMenTopic(topic)) audiences.push("Men");
+  if (/women|hormon|femi|skin/.test(topic)) audiences.push("Women");
+  return audiences;
+};
+
+const concernsForHub = (slug: string, name: string): Concern[] => {
+  const topic = `${slug} ${name}`.toLowerCase();
+  const concerns: Concern[] = [];
+  if (/weight|metabol|slim|fat/.test(topic)) concerns.push("Weight & Metabolism");
+  if (/joint|mobility|arthro/.test(topic)) concerns.push("Joints & Mobility");
+  if (/digest|detox|gut|bloat|stomach/.test(topic)) concerns.push("Digestion & Gut");
+  if (/energy|fatigue|vitality|focus|brain|memory|circulation/.test(topic)) concerns.push("Energy & Fatigue");
+  if (/immun|aging|cellular/.test(topic)) concerns.push("Immunity");
+  if (/sleep|recovery/.test(topic)) concerns.push("Sleep & Recovery");
+  return concerns;
 };
 
 const getHeroMedia = async (contentType: string, contentIds: string[]) => {
@@ -115,7 +148,8 @@ const getHeroMedia = async (contentType: string, contentIds: string[]) => {
 const ShopByHealthGoal = () => {
   const [cards, setCards] = useState<ConcernCard[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedFilter, setSelectedFilter] = useState<FilterOption>("All");
+  const [selectedAudience, setSelectedAudience] = useState<AudienceOption>("All");
+  const [selectedConcern, setSelectedConcern] = useState<Concern | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -160,7 +194,8 @@ const ShopByHealthGoal = () => {
             imageUrl: media?.media_url || fallbackForHub(hub.slug, hub.name),
             imageAlt: media?.alt_text || `${hub.name} wellness photography`,
             focalPosition: focalObjectPosition(media?.focal_position),
-            filters: filtersForHub(hub.slug, hub.name),
+            audiences: audiencesForHub(hub.slug, hub.name),
+            concerns: concernsForHub(hub.slug, hub.name),
             cta: "Explore this wellness guide",
           };
         });
@@ -175,7 +210,8 @@ const ShopByHealthGoal = () => {
             imageUrl: media?.media_url || category.image_url || concern.fallbackImage,
             imageAlt: media?.alt_text || `${concern.title} wellness photography`,
             focalPosition: focalObjectPosition(media?.focal_position),
-            filters: [concern.filter],
+            audiences: concern.audiences,
+            concerns: concern.concerns,
             cta: "Explore this category",
           };
         });
@@ -194,15 +230,21 @@ const ShopByHealthGoal = () => {
     };
   }, []);
 
-  const availableFilters = useMemo(
-    () => FILTER_OPTIONS.filter((filter) => filter === "All" || cards.some((card) => card.filters.some((item) => item === filter))),
-    [cards],
+  const visibleCards = useMemo(
+    () =>
+      cards.filter(
+        (card) =>
+          (selectedAudience === "All" || card.audiences.includes(selectedAudience)) &&
+          (!selectedConcern || card.concerns.includes(selectedConcern)),
+      ),
+    [cards, selectedAudience, selectedConcern],
   );
 
-  const visibleCards = useMemo(
-    () => selectedFilter === "All" ? cards : cards.filter((card) => card.filters.includes(selectedFilter)),
-    [cards, selectedFilter],
-  );
+  const hasActiveFilter = selectedAudience !== "All" || selectedConcern !== null;
+  const clearFilters = () => {
+    setSelectedAudience("All");
+    setSelectedConcern(null);
+  };
 
   return (
     <section id="health-goals" className="bg-muted/30 py-12 md:py-16">
@@ -215,25 +257,50 @@ const ShopByHealthGoal = () => {
           </p>
         </div>
 
-        {availableFilters.length > 1 && (
-          <div className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:overflow-visible sm:px-0">
-            <div className="flex w-max gap-2 sm:mx-auto sm:w-fit sm:flex-wrap" role="group" aria-label="Filter wellness topics">
-              {availableFilters.map((filter) => (
+        <div className="mb-6 space-y-4">
+          <div>
+            <p id="goal-audience-label" className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              For You
+            </p>
+            <div role="group" aria-labelledby="goal-audience-label" className="flex flex-wrap justify-center gap-2">
+              {AUDIENCE_OPTIONS.map((option) => (
                 <Button
-                  key={filter}
+                  key={option.value}
                   type="button"
-                  size="sm"
-                  variant={selectedFilter === filter ? "secondary" : "outline"}
-                  className="shrink-0 rounded-full transition-colors duration-200 motion-reduce:transition-none"
-                  aria-pressed={selectedFilter === filter}
-                  onClick={() => setSelectedFilter(filter)}
+                  variant={selectedAudience === option.value ? "secondary" : "outline"}
+                  className="min-h-11 rounded-full px-4 transition-colors duration-200 motion-reduce:transition-none"
+                  aria-pressed={selectedAudience === option.value}
+                  onClick={() => setSelectedAudience(option.value)}
                 >
-                  {filter}
+                  {option.label}
                 </Button>
               ))}
             </div>
           </div>
-        )}
+
+          <div>
+            <p id="goal-concern-label" className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              By Concern
+            </p>
+            <div role="group" aria-labelledby="goal-concern-label" className="flex flex-wrap justify-center gap-2">
+              {CONCERN_OPTIONS.map((concern) => {
+                const active = selectedConcern === concern;
+                return (
+                  <Button
+                    key={concern}
+                    type="button"
+                    variant={active ? "secondary" : "outline"}
+                    className="min-h-11 rounded-full px-4 transition-colors duration-200 motion-reduce:transition-none"
+                    aria-pressed={active}
+                    onClick={() => setSelectedConcern(active ? null : concern)}
+                  >
+                    {concern}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
 
         {loading ? (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5" aria-label="Loading wellness topics" aria-busy="true">
@@ -277,10 +344,21 @@ const ShopByHealthGoal = () => {
           </div>
         ) : (
           <div className="py-8 text-center text-sm text-muted-foreground">
-            <p>No wellness areas are available right now.</p>
-            <Link to="/wellness" className="mt-2 inline-flex items-center gap-1 font-semibold text-primary">
-              Browse wellness guides <ArrowRight className="h-4 w-4" />
-            </Link>
+            {hasActiveFilter ? (
+              <>
+                <p>No wellness areas match these filters.</p>
+                <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full px-4" onClick={clearFilters}>
+                  Show all wellness areas
+                </Button>
+              </>
+            ) : (
+              <>
+                <p>No wellness areas are available right now.</p>
+                <Link to="/wellness" className="mt-2 inline-flex items-center gap-1 font-semibold text-primary">
+                  Browse wellness guides <ArrowRight className="h-4 w-4" />
+                </Link>
+              </>
+            )}
           </div>
         )}
 
