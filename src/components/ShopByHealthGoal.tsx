@@ -78,11 +78,13 @@ const EXTRA_CONCERNS = [
 
 const FILTER_OPTIONS: FilterOption[] = ["All", "Men", "Women", "Energy", "Digestion", "Joints"];
 
+const isMenTopic = (topic: string) => /\bmen('?s)?\b|prostate/i.test(topic) && !/\bwomen/i.test(topic);
+
 const fallbackForHub = (slug: string, name: string) => {
   const topic = `${slug} ${name}`.toLowerCase();
   if (/joint|mobility|arthro/.test(topic)) return jointHealthImage;
   if (/energy|fatigue|vitality|focus/.test(topic)) return energyImage;
-  if (/men|prostate/.test(topic)) return menHealthImage;
+  if (isMenTopic(topic)) return menHealthImage;
   if (/women|hormon|femi|skin/.test(topic)) return womenHealthImage;
   if (/brain|memory|circulation|cardiovascular/.test(topic)) return circulationImage;
   return wellnessImage;
@@ -91,7 +93,7 @@ const fallbackForHub = (slug: string, name: string) => {
 const filtersForHub = (slug: string, name: string): QuickFilter[] => {
   const topic = `${slug} ${name}`.toLowerCase();
   const filters: QuickFilter[] = [];
-  if (/men|prostate/.test(topic)) filters.push("Men");
+  if (isMenTopic(topic)) filters.push("Men");
   if (/women|hormon|femi|skin/.test(topic)) filters.push("Women");
   if (/energy|fatigue|vitality|focus|brain|memory|circulation/.test(topic)) filters.push("Energy");
   if (/digest|bloat|stomach/.test(topic)) filters.push("Digestion");

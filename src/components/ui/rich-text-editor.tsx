@@ -294,6 +294,21 @@ const RichTextEditor = ({
     },
     immediatelyRender: false,
     editorProps: {
+      handlePaste: (_view, event) => {
+        const text = event.clipboardData?.getData('text/plain') || '';
+        const markdownTablePattern = /(?:^|\n)\s*\|?[^\n|]*\|[^\n]*\r?\n\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)*\|?\s*(?=\n|$)/;
+        if (!markdownTablePattern.test(text)) return false;
+
+        event.preventDefault();
+        void (async () => {
+          const parsed = await marked.parse(text, { gfm: true });
+          const cleanHtml = DOMPurify.sanitize(parsed, {
+            ADD_TAGS: ['table', 'thead', 'tbody', 'tr', 'th', 'td'],
+          });
+          editor?.commands.insertContent(cleanHtml);
+        })();
+        return true;
+      },
       attributes: {
         class: cn(
           'prose prose-sm sm:prose lg:prose-lg dark:prose-invert max-w-none focus:outline-none px-6 py-4',
