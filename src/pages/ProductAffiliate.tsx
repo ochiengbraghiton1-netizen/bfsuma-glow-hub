@@ -25,6 +25,7 @@ const trustSignals = [
 interface ProductData {
   id: string;
   name: string;
+  slug: string;
   price: number;
   benefit: string | null;
   description: string | null;
@@ -111,7 +112,7 @@ const ProductAffiliate = () => {
         // 4) Fetch full product
         const { data: prod, error: prodErr } = await supabase
           .from("products")
-          .select("id, name, price, benefit, description, image_url, stock_quantity, low_stock_threshold, track_inventory, pv_value, sku")
+          .select("id, name, slug, price, benefit, description, image_url, stock_quantity, low_stock_threshold, track_inventory, pv_value, sku")
           .eq("id", productId)
           .eq("is_active", true)
           .maybeSingle();
@@ -198,7 +199,7 @@ const ProductAffiliate = () => {
   const plainDescription = stripHtmlTags(product.benefit || product.description);
   const seoDescription = truncateText(plainDescription || `Buy ${product.name} in Kenya. Natural health supplement for better wellness. Order now via WhatsApp for fast SOMA delivery.`, 160);
   const seoImage = product.image_url || `${window.location.origin}/og-image.png`;
-  const canonicalUrl = `${window.location.origin}/p/${slug}`;
+  const canonicalUrl = `https://bfsumaroyal.com/product/${product.slug || slug}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

@@ -7,13 +7,14 @@ interface PageSEOProps {
   title: string;
   description: string;
   path: string;
+  canonicalPath?: string;
   ogImage?: string;
   ogType?: string;
   noindex?: boolean;
 }
 
-const PageSEO = ({ title, description, path, ogImage, ogType = "website", noindex }: PageSEOProps) => {
-  const url = `${SITE_URL}${path}`;
+const PageSEO = ({ title, description, path, canonicalPath, ogImage, ogType = "website", noindex }: PageSEOProps) => {
+  const url = `${SITE_URL}${canonicalPath || path}`;
   const image = ogImage || DEFAULT_OG_IMAGE;
 
   return (

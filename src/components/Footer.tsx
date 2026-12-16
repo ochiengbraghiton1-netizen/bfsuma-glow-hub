@@ -34,7 +34,7 @@ const Footer = () => {
     <footer className="relative bg-gradient-to-b from-secondary via-muted to-secondary text-white py-12">
       <div className="container mx-auto px-4">
 
-        <div className="grid md:grid-cols-3 gap-8 mb-8">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
           {/* Brand */}
           <div>
             <h3 className="text-2xl font-bold mb-4 bg-gradient-to-r from-accent to-accent-glow bg-clip-text text-transparent">
@@ -76,6 +76,11 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/order-tracking" className="text-white/80 hover:text-accent transition-colors">
+                  Track Your Order
+                </Link>
+              </li>
+              <li>
                 <Link to="/return-policy" className="text-white/80 hover:text-accent transition-colors">
                   Return & Exchange Policy
                 </Link>
@@ -88,16 +93,6 @@ const Footer = () => {
               <li>
                 <Link to="/blog" className="text-white/80 hover:text-accent transition-colors">
                   Health Blog
-                </Link>
-              </li>
-              <li>
-                <Link to="/business" className="text-white/80 hover:text-accent transition-colors">
-                  Business Opportunity
-                </Link>
-              </li>
-              <li>
-                <Link to="/join-business" className="text-white/80 hover:text-accent transition-colors">
-                  Careers
                 </Link>
               </li>
             </ul>
@@ -122,6 +117,28 @@ const Footer = () => {
                   </Link>
                 </li>
               ))}
+            </ul>
+          </div>
+
+          {/* Business */}
+          <div>
+            <h4 className="font-bold mb-4 text-accent">Business</h4>
+            <ul className="space-y-2">
+              <li>
+                <Link to="/business" className="text-white/80 hover:text-accent transition-colors">
+                  Business Opportunity
+                </Link>
+              </li>
+              <li>
+                <Link to="/join-business" className="text-white/80 hover:text-accent transition-colors">
+                  Careers
+                </Link>
+              </li>
+              <li>
+                <Link to="/business/blog" className="text-white/80 hover:text-accent transition-colors">
+                  Distributor Insights
+                </Link>
+              </li>
             </ul>
           </div>
 

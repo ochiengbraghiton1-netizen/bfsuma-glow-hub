@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/my-orders",
+      "destination": "/order-tracking",
+      "statusCode": 301
+    }
+  ],
   "rewrites": [
     {
       "source": "/sitemap.xml",

@@ -228,9 +228,8 @@ const noIndexPrefixes = [
 // ---- Meta builders ----------------------------------------------------------
 
 async function buildMeta(pathname: string, supabase: ReturnType<typeof createClient>): Promise<Meta> {
-  // /products and /category render identical content; consolidate on /category.
-  const canonicalPath = pathname === "/products" ? "/category" : pathname;
-  const canonical = `${SITE}${canonicalPath === "/" ? "" : canonicalPath}`;
+  // Keep each catalog listing URL self-canonical so /products is not folded into /category.
+  const canonical = `${SITE}${pathname === "/" ? "" : pathname}`;
 
   if (noIndexPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     return {

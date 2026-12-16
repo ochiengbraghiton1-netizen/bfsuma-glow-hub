@@ -159,7 +159,6 @@ const App = () => (
                   <Route path="/community" element={<CommunityPage />} />
                   <Route path="/return-policy" element={<ReturnPolicy />} />
                   <Route path="/terms" element={<TermsConditions />} />
-                  <Route path="/my-orders" element={<MyOrders />} />
                   <Route path="/wellness" element={<WellnessHubsIndex />} />
                   <Route path="/wellness/:slug" element={<WellnessHubPage />} />
                   <Route path="/business" element={<BusinessHubPage />} />

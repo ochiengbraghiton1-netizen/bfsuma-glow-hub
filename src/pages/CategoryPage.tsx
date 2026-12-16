@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/Header';
@@ -37,6 +37,8 @@ interface Product {
 
 const CategoryPage = () => {
   const { slug } = useParams<{ slug: string }>();
+  const { pathname } = useLocation();
+  const catalogCanonical = `https://bfsumaroyal.com${pathname === '/products' ? '/products' : '/category'}`;
 
   // Fetch all active categories (used when showing category list)
   const { data: allCategories = [], isLoading: loadingCategories } = useQuery({
@@ -150,11 +152,11 @@ const CategoryPage = () => {
         <Helmet>
           <title>Health Supplements Kenya | Shop by Category & Price | BF Suma Royal</title>
           <meta name="description" content="Browse BF Suma Royal's full range of health supplements in Kenya by category. See prices, check authenticity, and order via WhatsApp or M-Pesa." />
-          {/* /products and /category render the same listing, so both consolidate on /category. */}
-          <link rel="canonical" href="https://bfsumaroyal.com/category" />
+          {/* Each catalog listing URL keeps its own canonical so /products is not folded into /category. */}
+          <link rel="canonical" href={catalogCanonical} />
           <meta property="og:title" content="Health Supplements Kenya | Shop by Category & Price | BF Suma Royal" />
           <meta property="og:description" content="Browse BF Suma Royal's full range of health supplements in Kenya by category. See prices, check authenticity, and order via WhatsApp or M-Pesa." />
-          <meta property="og:url" content="https://bfsumaroyal.com/category" />
+          <meta property="og:url" content={catalogCanonical} />
           <meta property="og:type" content="website" />
         </Helmet>
         <div className="min-h-screen flex flex-col">
