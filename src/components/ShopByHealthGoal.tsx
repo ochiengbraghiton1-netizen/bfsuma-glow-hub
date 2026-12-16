@@ -59,16 +59,16 @@ interface ConcernCard {
 
 const EXTRA_CONCERNS = [
   {
-    categorySlug: "mens-health",
+    categorySlug: "men-s-health-vitality",
     title: "Men's Vitality & Prostate Care",
     description: "Explore wellness products for men's vitality and everyday care.",
     audiences: ["Men"] as Audience[],
     concerns: ["Energy & Fatigue"] as Concern[],
     fallbackImage: menHealthImage,
-    hubPattern: /men|prostat|vitality/i,
+    hubPattern: /\bmen('?s)?\b|prostat|vitality/i,
   },
   {
-    categorySlug: "womens-health",
+    categorySlug: "women-s-health-supplements",
     title: "Skin Radiance & Natural Glow",
     description: "Find products and guidance for a healthy-looking glow and everyday skin care.",
     audiences: ["Women"] as Audience[],
@@ -77,7 +77,7 @@ const EXTRA_CONCERNS = [
     hubPattern: /skin|radiance|natural-glow/i,
   },
   {
-    categorySlug: "cardiovascular-health",
+    categorySlug: "heart-health-supplements",
     title: "Brain Clarity & Circulation",
     description: "Explore wellness products for focus and everyday vitality.",
     audiences: [] as Audience[],
@@ -125,7 +125,7 @@ const audiencesForHub = (slug: string, name: string): Audience[] => {
 const concernsForHub = (slug: string, name: string): Concern[] => {
   const topic = `${slug} ${name}`.toLowerCase();
   const concerns: Concern[] = [];
-  if (/weight|metabol|slim|fat/.test(topic)) concerns.push("Weight & Metabolism");
+  if (/weight|metabol|slim|\bfat\b/.test(topic)) concerns.push("Weight & Metabolism");
   if (/joint|mobility|arthro/.test(topic)) concerns.push("Joints & Mobility");
   if (/digest|detox|gut|bloat|stomach/.test(topic)) concerns.push("Digestion & Gut");
   if (/energy|fatigue|vitality|focus|brain|memory|circulation/.test(topic)) concerns.push("Energy & Fatigue");
