@@ -9,11 +9,10 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { autoLinkProducts } from "@/lib/auto-link-products";
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { generateProductAltText, generateBlogAltText } from "@/lib/image-seo";
-import { fetchContentMedia, MediaMap, focalObjectPosition, heroOverlayClass } from "@/lib/content-media";
+import { fetchContentMedia, MediaMap, focalObjectPosition, heroOverlayClass, heroTextPanelClass, HERO_TEXT_SHADOW } from "@/lib/content-media";
 import { storageFittedSrcSet, storageSrcSet, SIZES_CARD, SIZES_CARD_WIDE } from "@/lib/image-url";
 import ContentMediaBlock from "@/components/ContentMediaBlock";
 import WellnessStorySwitcher from "@/components/WellnessStorySwitcher";
-import ScrollReveal from "@/components/ScrollReveal";
 
 interface Hub {
   id: string;
@@ -147,6 +146,7 @@ const WellnessHubPage = () => {
 
   const heroImage = media.hero?.media_type === "image" ? media.hero : null;
   const heroVideo = media.hero?.media_type === "video" ? media.hero : null;
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Helmet>
@@ -164,83 +164,86 @@ const WellnessHubPage = () => {
       <Header />
       <main className="flex-1 pt-20">
         {/* Hero */}
-        <section className={heroImage ? "relative isolate min-h-[76svh] overflow-hidden bg-secondary md:min-h-[82svh]" : "relative overflow-hidden bg-gradient-to-br from-secondary via-secondary/90 to-primary/80 py-16 text-primary-foreground"}>
-          {heroImage && (
-            <div className="absolute inset-0">
-              <img
-                src={heroImage.media_url}
-                srcSet={storageSrcSet(heroImage.media_url, [480, 768, 1024, 1440])}
-                sizes="100vw"
-                alt={heroImage.alt_text}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className="h-full w-full object-cover"
-                style={{ objectPosition: focalObjectPosition(heroImage.focal_position) }}
-              />
-              {heroOverlayClass(heroImage.overlay_level) && (
-                <div aria-hidden="true" className={`absolute inset-0 ${heroOverlayClass(heroImage.overlay_level)}`} />
-              )}
-              <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-secondary/95 via-secondary/65 to-transparent" />
-            </div>
-          )}
-          <div className={`relative z-10 mx-auto flex max-w-7xl flex-col justify-end px-4 ${heroImage ? "min-h-[76svh] pb-10 pt-24 md:min-h-[82svh] md:px-8 md:pb-16" : "container py-16"}`}>
-            {heroVideo && (
-              <ContentMediaBlock
-                item={heroVideo}
-                className="order-2 mt-8 w-full md:max-w-3xl"
-                rounded="rounded-lg"
-              />
-            )}
-            <ScrollReveal className={heroImage ? "max-w-3xl text-secondary-foreground" : "max-w-4xl text-left text-primary-foreground"}>
-              <div className="mb-4 inline-flex items-center gap-2 text-primary">
-                <Sparkles className="h-5 w-5" />
-                <span className="text-xs font-semibold uppercase tracking-wider">Wellness Hub</span>
+        <section className="relative overflow-hidden bg-gradient-to-br from-secondary via-secondary/90 to-primary/80 text-white py-16">
+          <div className={`relative z-10 container mx-auto px-4 text-left ${media.hero ? "max-w-6xl grid md:grid-cols-2 gap-8 lg:gap-10 items-center" : "max-w-4xl"}`}>
+            <div className={heroImage ? `max-w-2xl text-left ${heroTextPanelClass(heroImage.overlay_level)}` : media.hero ? "max-w-2xl text-left" : "text-left"}>
+              <div className="inline-flex items-center gap-2 mb-4 text-accent">
+                <Sparkles className="w-5 h-5" />
+                <span className="uppercase tracking-wider text-xs font-semibold">Wellness Hub</span>
               </div>
-              <h1 className="mb-4 text-3xl font-bold sm:text-4xl lg:text-5xl">{hub.hero_title}</h1>
-              <p className="mb-8 max-w-2xl text-base text-secondary-foreground/90 sm:text-lg">{hub.hero_description}</p>
-              <div className="flex flex-col justify-start gap-3 sm:flex-row sm:flex-wrap">
+              <h1 className={`text-3xl md:text-5xl font-bold mb-4 ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{hub.hero_title}</h1>
+              <p className={`text-lg text-white/90 mb-8 max-w-2xl ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{hub.hero_description}</p>
+              <div className="flex flex-wrap gap-3 justify-start">
                 <a href={`${WHATSAPP}?text=Hi, I'd like guidance on ${encodeURIComponent(hub.name)}.`} onClick={() => trackWhatsAppClick(hub.name, "wellness_hub")} target="_blank" rel="noopener noreferrer"
-                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-6 font-bold text-accent-foreground transition-transform hover:scale-[1.02] sm:w-auto">
-                  <Phone className="h-4 w-4" /> Free WhatsApp Consultation
+                   className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-accent text-accent-foreground font-bold hover:scale-105 transition-transform">
+                  <Phone className="w-4 h-4" /> Free WhatsApp Consultation
                 </a>
                 {products.length > 0 ? (
-                  <a href="#recommended-products" className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 px-6 font-semibold transition-colors sm:w-auto ${heroImage ? "border-secondary-foreground/30 text-secondary-foreground hover:bg-secondary-foreground/10" : "border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10"}`}>
-                    <ShoppingBag className="h-4 w-4" /> View Recommended Products
+                  <a href="#recommended-products" className="inline-flex items-center gap-2 h-12 px-6 rounded-full border-2 border-white/30 text-white hover:bg-white/10 font-semibold">
+                    <ShoppingBag className="w-4 h-4" /> View Recommended Products
                   </a>
                 ) : (
-                  <Link to="/products" className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 px-6 font-semibold transition-colors sm:w-auto ${heroImage ? "border-secondary-foreground/30 text-secondary-foreground hover:bg-secondary-foreground/10" : "border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10"}`}>
-                    <ShoppingBag className="h-4 w-4" /> Shop All Products
+                  <Link to="/products" className="inline-flex items-center gap-2 h-12 px-6 rounded-full border-2 border-white/30 text-white hover:bg-white/10 font-semibold">
+                    <ShoppingBag className="w-4 h-4" /> Shop All Products
                   </Link>
                 )}
               </div>
-            </ScrollReveal>
+            </div>
+            {heroImage && (
+              <figure className="w-full md:justify-self-end">
+                <div className="relative">
+                <img
+                  src={heroImage.media_url}
+                  alt={heroImage.alt_text}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full aspect-[4/5] md:aspect-[4/5] max-h-[520px] object-cover rounded-3xl shadow-elegant"
+                  style={{ objectPosition: focalObjectPosition(heroImage.focal_position) }}
+                />
+                {heroOverlayClass(heroImage.overlay_level) && (
+                  <div aria-hidden="true" className={`absolute inset-0 rounded-3xl ${heroOverlayClass(heroImage.overlay_level)}`} />
+                )}
+                </div>
+                {heroImage.caption && <figcaption className="mt-3 text-sm text-white/80">{heroImage.caption}</figcaption>}
+              </figure>
+            )}
+            {heroVideo && (
+              <ContentMediaBlock item={heroVideo} className="lg:justify-self-end w-full [&_h2]:text-white [&_figcaption]:text-white/80" rounded="rounded-3xl shadow-elegant" />
+            )}
           </div>
         </section>
 
         {/* Recognition and desired outcome share one compact switcher. */}
         {media.recognition && media.desired_outcome ? (
           <section className="py-8 bg-background">
-            <ScrollReveal className="container mx-auto px-4 max-w-5xl">
+            <div className="container mx-auto px-4 max-w-5xl">
               <WellnessStorySwitcher
                 key={`${media.recognition.media_url}-${media.desired_outcome.media_url}`}
                 recognition={media.recognition}
                 desiredOutcome={media.desired_outcome}
               />
-            </ScrollReveal>
+            </div>
           </section>
         ) : (media.recognition || media.desired_outcome) && (
           <section className="py-12 bg-background">
-            <ScrollReveal className="container mx-auto max-w-5xl px-4">
-              <ContentMediaBlock item={media.recognition || media.desired_outcome} className="w-full" />
-            </ScrollReveal>
+            <div className="container mx-auto px-4 max-w-5xl grid md:grid-cols-2 gap-8 items-center">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold mb-3">
+                  {media.recognition?.heading || media.desired_outcome?.heading || "Wellness story"}
+                </h2>
+                {(media.recognition?.caption || media.desired_outcome?.caption) && (
+                  <p className="text-muted-foreground">{media.recognition?.caption || media.desired_outcome?.caption}</p>
+                )}
+              </div>
+              <ContentMediaBlock item={media.recognition || media.desired_outcome} className="w-full" showHeading={false} />
+            </div>
           </section>
         )}
 
         {/* RECOMMENDED PRODUCTS — moved ABOVE educational content */}
         {products.length > 0 && (
           <section id="recommended-products" className="py-12 md:py-16 bg-muted/40 border-b border-border">
-            <ScrollReveal className="container mx-auto px-4 max-w-6xl">
+            <div className="container mx-auto px-4 max-w-6xl">
               <div className="text-center mb-10">
                 <div className="inline-flex items-center gap-2 mb-2 text-primary">
                   <Sparkles className="w-4 h-4" />
@@ -251,15 +254,16 @@ const WellnessHubPage = () => {
               </div>
               {media.product_context && (
                 <div className="mb-10 max-w-4xl mx-auto text-center">
-                  <ContentMediaBlock item={media.product_context} />
+                  {media.product_context.heading && <h3 className="text-xl font-bold mb-4">{media.product_context.heading}</h3>}
+                  <ContentMediaBlock item={media.product_context} showHeading={false} />
                 </div>
               )}
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {products.map((p, index) => {
+                {products.map((p) => {
                   const benefitText = p.benefit || stripHtml(p.description, 120);
                   const waMsg = encodeURIComponent(`Hi, I'd like to order ${p.name} (${hub.name}).\n\nPage: ${canonical}`);
                   return (
-                    <ScrollReveal key={p.id} delay={Math.min(index * 70, 350)} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-elegant">
+                    <div key={p.id} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-elegant transition-all flex flex-col">
                       <Link to={`/product/${p.slug}`} className="block aspect-square overflow-hidden rounded-xl bg-muted/30 mx-2 mt-2">
                         {p.image_url ? (
                           <img src={p.image_url} srcSet={storageFittedSrcSet(p.image_url)} sizes={SIZES_CARD} width={400} height={400} alt={generateProductAltText(p.name)} className="w-full h-full object-contain p-1 rounded-xl transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.015]" loading="lazy" decoding="async" />
@@ -285,7 +289,7 @@ const WellnessHubPage = () => {
                           </a>
                         </div>
                       </div>
-                    </ScrollReveal>
+                    </div>
                   );
                 })}
               </div>
@@ -305,7 +309,7 @@ const WellnessHubPage = () => {
                   ))}
                 </div>
               </div>
-            </ScrollReveal>
+            </div>
           </section>
         )}
 
@@ -313,14 +317,15 @@ const WellnessHubPage = () => {
         {(linkedIntro || media.education) && (
           <section className="py-12 bg-background">
             {media.education ? (
-              <ScrollReveal className="container mx-auto px-4 max-w-6xl grid lg:grid-cols-2 gap-10 items-start">
+              <div className="container mx-auto px-4 max-w-6xl grid lg:grid-cols-2 gap-10 items-start">
                 {linkedIntro && <div className="order-2 prose dark:prose-invert lg:order-1" dangerouslySetInnerHTML={{ __html: linkedIntro }} />}
                 <div className={`order-1 w-full lg:sticky lg:top-24 ${linkedIntro ? "lg:order-2" : ""}`}>
-                  <ContentMediaBlock item={media.education} />
+                  {media.education.heading && <h2 className="text-2xl font-bold mb-4">{media.education.heading}</h2>}
+                  <ContentMediaBlock item={media.education} showHeading={false} />
                 </div>
-              </ScrollReveal>
+              </div>
             ) : (
-              <ScrollReveal className="container mx-auto px-4 max-w-3xl prose dark:prose-invert" dangerouslySetInnerHTML={{ __html: linkedIntro }} />
+              <div className="container mx-auto px-4 max-w-3xl prose dark:prose-invert" dangerouslySetInnerHTML={{ __html: linkedIntro }} />
             )}
           </section>
         )}
@@ -328,7 +333,7 @@ const WellnessHubPage = () => {
         {/* Articles */}
         {articles.length > 0 && (
           <section className="py-12 bg-muted/30">
-            <ScrollReveal className="container mx-auto px-4 max-w-6xl">
+            <div className="container mx-auto px-4 max-w-6xl">
               <div className="flex items-center justify-center gap-2 mb-2"><BookOpen className="w-5 h-5 text-primary" /><h2 className="text-2xl md:text-3xl font-bold text-center">Related Articles</h2></div>
               <p className="text-muted-foreground text-center mb-10">Deep-dive guides to help you make informed choices.</p>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -342,13 +347,13 @@ const WellnessHubPage = () => {
                   </Link>
                 ))}
               </div>
-            </ScrollReveal>
+            </div>
           </section>
         )}
 
         {/* City availability */}
         <section className="py-10 bg-background">
-          <ScrollReveal className="container mx-auto px-4 max-w-3xl text-center">
+          <div className="container mx-auto px-4 max-w-3xl text-center">
             <h2 className="text-xl font-bold mb-4 flex items-center justify-center gap-2"><MapPin className="w-5 h-5 text-primary" /> Available across Kenya</h2>
             <div className="flex flex-wrap justify-center gap-2">
               {CITIES.map((c) => (
@@ -357,22 +362,24 @@ const WellnessHubPage = () => {
                 </Link>
               ))}
             </div>
-          </ScrollReveal>
+          </div>
         </section>
 
         {/* Trust */}
         {media.trust && (
           <section className="py-12 bg-background">
-            <ScrollReveal className="container mx-auto px-4 max-w-4xl text-center">
-              <ContentMediaBlock item={{ ...media.trust, heading: media.trust.heading || "Real people, real support" }} className="w-full" />
-            </ScrollReveal>
+            <div className="container mx-auto px-4 max-w-4xl text-center">
+              <h2 className="text-2xl md:text-3xl font-bold mb-3">{media.trust.heading || "Real people, real support"}</h2>
+              {media.trust.caption && <p className="text-muted-foreground mb-6">{media.trust.caption}</p>}
+              <ContentMediaBlock item={{ ...media.trust, caption: null }} className="w-full" showHeading={false} />
+            </div>
           </section>
         )}
 
         {/* FAQ */}
         {hub.faq?.length > 0 && (
           <section className="py-12 bg-muted/30">
-            <ScrollReveal className="container mx-auto px-4 max-w-3xl">
+            <div className="container mx-auto px-4 max-w-3xl">
               <div className="flex items-center justify-center gap-2 mb-6"><HelpCircle className="w-6 h-6 text-primary" /><h2 className="text-2xl md:text-3xl font-bold">Frequently Asked Questions</h2></div>
               <Accordion type="single" collapsible className="space-y-3">
                 {hub.faq.map((f, i) => {
@@ -389,16 +396,17 @@ const WellnessHubPage = () => {
                   );
                 })}
               </Accordion>
-            </ScrollReveal>
+            </div>
           </section>
         )}
 
         {/* Final CTA */}
         <section className="py-12 bg-gradient-to-br from-primary to-secondary text-white">
-          <ScrollReveal className="container mx-auto px-4 max-w-3xl text-center">
+          <div className="container mx-auto px-4 max-w-3xl text-center">
             {media.closing && (
               <div className="mb-8 max-w-2xl mx-auto">
-                <ContentMediaBlock item={media.closing} rounded="rounded-lg" />
+                {media.closing.heading && <h2 className="text-2xl font-bold mb-4">{media.closing.heading}</h2>}
+                <ContentMediaBlock item={media.closing} className="[&_figcaption]:text-white/80" rounded="rounded-3xl" showHeading={false} />
               </div>
             )}
             <h2 className="text-2xl md:text-3xl font-bold mb-3">Not sure which product is right for you?</h2>
@@ -407,17 +415,17 @@ const WellnessHubPage = () => {
                className="inline-flex items-center gap-2 h-12 px-8 rounded-full bg-accent text-accent-foreground font-bold hover:scale-105 transition-transform">
               <Phone className="w-4 h-4" /> Free WhatsApp Consultation
             </a>
-          </ScrollReveal>
+          </div>
         </section>
 
         {/* Internal links */}
         <section className="py-10 border-t border-border bg-muted/30">
-          <ScrollReveal className="container mx-auto px-4 max-w-4xl text-center">
+          <div className="container mx-auto px-4 max-w-4xl text-center">
             <h3 className="font-bold mb-4">Explore other wellness hubs</h3>
             <Link to="/wellness" className="inline-flex items-center gap-2 text-primary font-semibold hover:underline">
               View all hubs <ArrowRight className="w-4 h-4" />
             </Link>
-          </ScrollReveal>
+          </div>
         </section>
       </main>
       <Footer />

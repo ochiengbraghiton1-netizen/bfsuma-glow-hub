@@ -13,8 +13,7 @@ import type { LocationData, LocationProduct } from "@/config/locations";
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { generateLocationAltText } from "@/lib/image-seo";
 import ContentMediaBlock from "@/components/ContentMediaBlock";
-import ScrollReveal from "@/components/ScrollReveal";
-import { fetchContentMedia, focalObjectPosition, heroOverlayClass, type MediaMap } from "@/lib/content-media";
+import { fetchContentMedia, focalObjectPosition, heroOverlayClass, heroTextPanelClass, HERO_TEXT_SHADOW, type MediaMap } from "@/lib/content-media";
 
 const WHATSAPP_URL = "https://wa.me/254795454053";
 const SITE_URL = "https://bfsumaroyal.com";
@@ -193,67 +192,70 @@ const LocationPage = ({ location }: { location: LocationData }) => {
 
       <main className="pt-16">
         {/* ── HERO ── */}
-        <section className={`relative isolate flex min-h-[60vh] items-center justify-center overflow-hidden ${heroImage ? "min-h-[76svh] bg-secondary md:min-h-[82svh]" : "bg-gradient-to-br from-secondary via-secondary/90 to-primary/80"}`}>
-          {heroImage && (
-            <div className="absolute inset-0">
-              <img
-                src={heroImage.media_url}
-                alt={heroImage.alt_text}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className="h-full w-full object-cover"
-                style={{ objectPosition: focalObjectPosition(heroImage.focal_position) }}
-              />
-              {heroOverlayClass(heroImage.overlay_level) && (
-                <div aria-hidden="true" className={`absolute inset-0 ${heroOverlayClass(heroImage.overlay_level)}`} />
-              )}
-              <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-secondary/95 via-secondary/65 to-transparent" />
-              {heroImage.caption && <p className="absolute right-4 top-4 max-w-[min(24rem,calc(100%-2rem))] rounded-md bg-background/85 px-3 py-2 text-sm text-foreground">{heroImage.caption}</p>}
-            </div>
-          )}
-          {!heroImage && (
+        <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden bg-gradient-to-br from-secondary via-secondary/90 to-primary/80">
+          {heroImage ? null : (
             <div className="absolute inset-0 opacity-10">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,hsl(var(--accent)/0.3),transparent_60%)]" />
             </div>
           )}
 
-          <div className={`relative z-10 container mx-auto flex w-full flex-col px-4 py-16 text-left ${heroImage ? "min-h-[76svh] justify-end pb-10 pt-24 md:min-h-[82svh] md:pb-16" : ""}`}>
-            <ScrollReveal className={`max-w-3xl ${heroImage ? "text-secondary-foreground" : "text-primary-foreground"}`}>
+          <div className={`relative z-10 container mx-auto px-4 py-16 animate-fade-in text-left ${heroImage ? "grid md:grid-cols-2 gap-8 lg:gap-10 items-center max-w-6xl" : ""}`}>
+            <div className={`max-w-2xl ${heroImage ? heroTextPanelClass(heroImage.overlay_level) : ""}`}>
             <div className="flex items-center gap-2 mb-6 justify-start">
               <Sparkles className="w-5 h-5 text-accent animate-glow" />
               <span className="text-accent font-semibold uppercase tracking-wider text-xs">{city}, Kenya</span>
               <Sparkles className="w-5 h-5 text-accent animate-glow" />
             </div>
 
-            <h1 className="mb-6 text-3xl font-bold leading-tight text-secondary-foreground md:text-6xl">
+            <h1 className={`text-3xl md:text-6xl font-bold text-white mb-6 leading-tight ${heroImage ? HERO_TEXT_SHADOW : ""}`}>
               {heroTitleText}
             </h1>
 
-            <p className="mb-10 max-w-2xl text-lg leading-relaxed text-secondary-foreground/90 md:text-xl">{heroDescriptionText}</p>
+            <p className={`text-lg md:text-xl text-white/90 mb-10 max-w-2xl leading-relaxed ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{heroDescriptionText}</p>
 
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center max-w-lg justify-start">
               <a href={buildWa(`Hi, I'd like to order supplements. I'm in ${city}.`, pageUrl)} onClick={() => trackWhatsAppClick(undefined, "location_page")} target="_blank" rel="noopener noreferrer"
-                className="group inline-flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-accent px-10 text-lg font-bold text-accent-foreground shadow-gold transition-all duration-300 hover:scale-[1.04] hover:shadow-gold active:scale-[0.98] sm:w-auto">
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-3 h-14 px-10 text-lg font-bold rounded-2xl bg-accent text-accent-foreground shadow-[0_0_40px_hsl(43_96%_56%/0.5)] hover:shadow-[0_0_60px_hsl(43_96%_56%/0.7)] hover:scale-[1.04] active:scale-[0.98] transition-all duration-300">
                 <Phone className="w-5 h-5" />
                 Order via WhatsApp
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </a>
-              <a href="#featured-products" className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-secondary-foreground/30 px-8 text-lg font-semibold text-secondary-foreground transition-all duration-300 hover:bg-secondary-foreground/10 sm:w-auto">
+              <a href="#featured-products" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-14 px-8 text-lg font-semibold rounded-2xl border-2 border-white/30 text-white hover:bg-white/10 transition-all duration-300">
                 <ShoppingBag className="w-5 h-5" />
                 View Products
               </a>
             </div>
-            </ScrollReveal>
+
+            </div>
+            {heroImage && (
+              <figure className="w-full md:justify-self-end">
+                <div className="relative">
+                <img
+                  src={heroImage.media_url}
+                  alt={heroImage.alt_text}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full aspect-[4/5] max-h-[520px] object-cover rounded-3xl shadow-elegant"
+                  style={{ objectPosition: focalObjectPosition(heroImage.focal_position) }}
+                />
+                {heroOverlayClass(heroImage.overlay_level) && (
+                  <div aria-hidden="true" className={`absolute inset-0 rounded-3xl ${heroOverlayClass(heroImage.overlay_level)}`} />
+                )}
+                </div>
+                {heroImage.caption && <figcaption className="mt-3 text-sm text-white/80">{heroImage.caption}</figcaption>}
+              </figure>
+            )}
 
             {heroVideo && (
               <ContentMediaBlock
                 item={heroVideo}
-                className="mt-10 max-w-3xl mx-auto [&_h2]:text-primary-foreground [&_figcaption]:text-primary-foreground/80"
+                className="mt-10 max-w-3xl mx-auto [&_h2]:text-white [&_figcaption]:text-white/80"
                 rounded="rounded-3xl shadow-elegant"
               />
             )}
           </div>
+
+          <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent" />
         </section>
 
         {/* ── FEATURED PRODUCTS — moved ABOVE editorial content ── */}
@@ -272,7 +274,8 @@ const LocationPage = ({ location }: { location: LocationData }) => {
 
             {media.product_context && (
               <div className="mb-10 max-w-4xl mx-auto text-center">
-                <ContentMediaBlock item={media.product_context} />
+                {media.product_context.heading && <h3 className="text-xl font-bold mb-4">{media.product_context.heading}</h3>}
+                <ContentMediaBlock item={media.product_context} showHeading={false} />
               </div>
             )}
 
@@ -389,7 +392,8 @@ const LocationPage = ({ location }: { location: LocationData }) => {
             <h2 className="text-2xl md:text-4xl font-bold text-foreground mb-12 text-center">What {city} Customers Say</h2>
             {media.trust && (
               <div className="max-w-3xl mx-auto mb-12 text-center">
-                <ContentMediaBlock item={media.trust} />
+                {media.trust.heading && <h3 className="text-xl font-bold mb-4">{media.trust.heading}</h3>}
+                <ContentMediaBlock item={media.trust} showHeading={false} />
               </div>
             )}
 

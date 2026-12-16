@@ -12,8 +12,7 @@ import { generateCategoryAltText } from "@/lib/image-seo";
 import { storageSrcSet, SIZES_CARD_WIDE } from "@/lib/image-url";
 import ContentMediaBlock from '@/components/ContentMediaBlock';
 import WellnessStorySwitcher from '@/components/WellnessStorySwitcher';
-import ScrollReveal from '@/components/ScrollReveal';
-import { fetchContentMedia, focalObjectPosition, heroOverlayClass, type MediaMap } from '@/lib/content-media';
+import { fetchContentMedia, type MediaMap } from '@/lib/content-media';
 
 interface Category {
   id: string;
@@ -262,42 +261,17 @@ const CategoryPage = () => {
               All Categories
             </Link>
 
-            {media.hero?.media_type === 'image' ? (
-              <section className="relative -mx-4 mb-8 min-h-[68svh] overflow-hidden bg-secondary md:min-h-[76svh]">
-                <div className="absolute inset-0">
-                  <img
-                    src={media.hero.media_url}
-                    srcSet={storageSrcSet(media.hero.media_url)}
-                    sizes="100vw"
-                    alt={media.hero.alt_text}
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                    style={{ objectPosition: focalObjectPosition(media.hero.focal_position) }}
-                  />
-                  {heroOverlayClass(media.hero.overlay_level) && (
-                    <div aria-hidden="true" className={`absolute inset-0 ${heroOverlayClass(media.hero.overlay_level)}`} />
-                  )}
-                  <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-secondary/95 via-secondary/65 to-transparent" />
-                </div>
-                <ScrollReveal className="relative z-10 flex min-h-[68svh] items-end pb-10 pt-24 text-secondary-foreground md:min-h-[76svh] md:pb-16">
-                  <div className="max-w-3xl px-6 sm:px-8">
-                    <h1 className="text-3xl font-bold sm:text-4xl md:text-5xl">{category?.name}</h1>
-                    {category?.description && <p className="mt-3 max-w-2xl text-base leading-relaxed text-secondary-foreground/90 sm:text-lg">{category.description}</p>}
-                    {media.hero.caption && <p className="mt-3 text-sm text-secondary-foreground/80">{media.hero.caption}</p>}
-                  </div>
-                </ScrollReveal>
-              </section>
-            ) : (
-              <div className={`mb-8 ${media.hero ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)] lg:items-center' : ''}`}>
-                <div>
-                  <h1 className="text-3xl font-bold">{category?.name}</h1>
-                  {category?.description && <p className="mt-2 text-muted-foreground">{category.description}</p>}
-                </div>
-                {media.hero && <ContentMediaBlock item={media.hero} rounded="rounded-lg" />}
+            <div className={`mb-8 ${media.hero ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)] lg:items-center' : ''}`}>
+              <div>
+                <h1 className="text-3xl font-bold">{category?.name}</h1>
+                {category?.description && (
+                  <p className="text-muted-foreground mt-2">{category.description}</p>
+                )}
               </div>
-            )}
+              {media.hero && (
+                <ContentMediaBlock item={media.hero} rounded="rounded-lg" />
+              )}
+            </div>
 
             {products.length === 0 ? (
               <div className="text-center py-12 bg-card border rounded-lg">
@@ -330,7 +304,8 @@ const CategoryPage = () => {
 
             {media.product_context && (
               <section className="mt-10 mb-8">
-                <ContentMediaBlock item={media.product_context} rounded="rounded-lg" />
+                {media.product_context.heading && <h2 className="text-xl font-semibold mb-4">{media.product_context.heading}</h2>}
+                <ContentMediaBlock item={media.product_context} rounded="rounded-lg" showHeading={false} />
               </section>
             )}
 
@@ -345,26 +320,45 @@ const CategoryPage = () => {
                 />
               </section>
             ) : (media.recognition || media.desired_outcome) && (
-              <section className="my-10">
-                <ContentMediaBlock item={media.recognition || media.desired_outcome} rounded="rounded-lg" />
+              <section className="my-10 grid gap-5 md:grid-cols-2 md:items-center">
+                <ContentMediaBlock item={media.recognition || media.desired_outcome} rounded="rounded-lg" showHeading={false} />
+                <div>
+                  <h2 className="text-xl font-semibold">
+                    {media.recognition?.heading || media.desired_outcome?.heading || 'Wellness story'}
+                  </h2>
+                  {(media.recognition?.caption || media.desired_outcome?.caption) && (
+                    <p className="mt-2 text-muted-foreground">{media.recognition?.caption || media.desired_outcome?.caption}</p>
+                  )}
+                </div>
               </section>
             )}
 
             {media.education && (
-              <section className="my-10">
-                <ContentMediaBlock item={{ ...media.education, heading: media.education.heading || 'Understand your options', caption: media.education.caption || "Review each product's details and ingredients before deciding what may suit you." }} rounded="rounded-lg" />
+              <section className="my-10 grid gap-5 md:grid-cols-2 md:items-center">
+                <ContentMediaBlock item={media.education} rounded="rounded-lg" showHeading={false} />
+                <div>
+                  <h2 className="text-xl font-semibold">{media.education.heading || 'Understand your options'}</h2>
+                  <p className="mt-2 text-muted-foreground">Review each product's details and ingredients before deciding what may suit you.</p>
+                </div>
               </section>
             )}
 
             {media.trust && (
               <section className="mt-10 border-y border-border py-8">
-                <ContentMediaBlock item={{ ...media.trust, heading: media.trust.heading || 'Genuine support from our team', caption: media.trust.caption || 'Ask questions before ordering and get guidance from our Kenya-based team.' }} rounded="rounded-lg" />
+                <div className="grid gap-5 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:items-center">
+                  <div>
+                    <h2 className="text-xl font-semibold">{media.trust.heading || 'Genuine support from our team'}</h2>
+                    <p className="mt-2 text-muted-foreground">Ask questions before ordering and get guidance from our Kenya-based team.</p>
+                  </div>
+                  <ContentMediaBlock item={media.trust} rounded="rounded-lg" showHeading={false} />
+                </div>
               </section>
             )}
 
             {media.closing && (
               <div className="mt-10">
-                <ContentMediaBlock item={media.closing} rounded="rounded-lg" />
+                {media.closing.heading && <h2 className="text-xl font-semibold mb-4">{media.closing.heading}</h2>}
+                <ContentMediaBlock item={media.closing} rounded="rounded-lg" showHeading={false} />
               </div>
             )}
           </div>

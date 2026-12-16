@@ -18,13 +18,13 @@ const ContentMediaBlock = ({ item, className = "", rounded = "rounded-2xl", show
   const hasComparison = item.slot_key === "desired_outcome"
     && item.media_type === "image"
     && Boolean(item.before_media_url);
-  const hasOverlayCopy = item.media_type === "image" && (Boolean(item.caption) || (showHeading && Boolean(item.heading)));
 
   return (
     <figure
       ref={ref}
-      className={`relative ${className} transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${isInView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}
+      className={`${className} transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${isInView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}
     >
+      {showHeading && item.heading && <h2 className="text-xl md:text-2xl font-bold mb-4">{item.heading}</h2>}
       {hasComparison ? (
         <div className={`relative aspect-[4/3] overflow-hidden ${rounded} border border-border/40 bg-muted focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2`}>
           <img
@@ -62,36 +62,23 @@ const ContentMediaBlock = ({ item, className = "", rounded = "rounded-2xl", show
           />
         </div>
       ) : item.media_type === "video" ? (
-        <>
-          {showHeading && item.heading && <h2 className="mb-4 text-xl font-bold md:text-2xl">{item.heading}</h2>}
-          <video
-            src={item.media_url}
-            controls
-            preload="metadata"
-            aria-label={item.alt_text}
-            className={`w-full ${rounded} border border-border/40`}
-          />
-        </>
+        <video
+          src={item.media_url}
+          controls
+          preload="metadata"
+          aria-label={item.alt_text}
+          className={`w-full ${rounded} border border-border/40`}
+        />
       ) : (
-        <div className={`relative overflow-hidden ${rounded} border border-border/40 bg-muted`}>
-          <img
-            src={item.media_url}
-            alt={item.alt_text}
-            loading={item.slot_key === "hero" ? "eager" : "lazy"}
-            decoding="async"
-            className="block h-auto w-full"
-          />
-          {hasOverlayCopy && <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-secondary/95 via-secondary/60 to-transparent" />}
-        </div>
+        <img
+          src={item.media_url}
+          alt={item.alt_text}
+          loading={item.slot_key === "hero" ? "eager" : "lazy"}
+          decoding="async"
+          className={`block h-auto w-full ${rounded} border border-border/40`}
+        />
       )}
-      {hasOverlayCopy && (
-        <figcaption className={`absolute inset-x-0 bottom-0 z-10 p-4 text-secondary-foreground transition-[opacity,transform] duration-700 ease-out sm:p-6 motion-reduce:transition-none ${isInView ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}>
-          {showHeading && item.heading && <h2 className="mb-2 text-xl font-bold sm:text-2xl">{item.heading}</h2>}
-          {item.caption && <p className="max-w-3xl text-sm leading-relaxed sm:text-base">{item.caption}</p>}
-        </figcaption>
-      )}
-      {item.media_type === "video" && item.caption && <figcaption className="mt-2 text-sm text-muted-foreground">{item.caption}</figcaption>}
-      {hasComparison && item.caption && <figcaption className="mt-2 text-sm text-muted-foreground">{item.caption}</figcaption>}
+      {item.caption && <figcaption className="text-sm text-muted-foreground mt-2">{item.caption}</figcaption>}
     </figure>
   );
 };
