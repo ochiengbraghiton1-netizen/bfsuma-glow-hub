@@ -33,3 +33,6 @@ Disallow: /auth-callback
 
 # Sitemap (dynamic - generated from edge function)
 Sitemap: https://bfsumaroyal.com/sitemap.xml
+
+# LLMs file for AI crawlers
+# https://bfsumaroyal.com/llms.txt
