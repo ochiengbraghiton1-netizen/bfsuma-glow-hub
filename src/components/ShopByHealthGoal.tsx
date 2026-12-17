@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -159,6 +159,8 @@ const ShopByHealthGoal = () => {
   const [loading, setLoading] = useState(true);
   const [selectedAudience, setSelectedAudience] = useState<AudienceOption>("All");
   const [selectedConcern, setSelectedConcern] = useState<Concern | null>(null);
+  const [isDealt, setIsDealt] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -252,9 +254,43 @@ const ShopByHealthGoal = () => {
   }, [cards, selectedAudience, selectedConcern]);
 
   const hasActiveFilter = selectedAudience !== "All" || selectedConcern !== null;
+
+  useEffect(() => {
+    if (isDealt || loading || visibleCards.length === 0) return;
+    const el = containerRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIsDealt(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
+            setIsDealt(true);
+          }
+        });
+      },
+      { threshold: [0.1, 0.35, 0.6] },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isDealt, loading, visibleCards.length]);
+
+  const selectAudience = (audience: AudienceOption) => {
+    setSelectedAudience(audience);
+    setIsDealt(true);
+  };
+
+  const selectConcern = (concern: Concern) => {
+    setSelectedConcern(selectedConcern === concern ? null : concern);
+    setIsDealt(true);
+  };
+
   const clearFilters = () => {
     setSelectedAudience("All");
     setSelectedConcern(null);
+    setIsDealt(true);
   };
 
   return (
@@ -281,7 +317,7 @@ const ShopByHealthGoal = () => {
                   variant={selectedAudience === option.value ? "secondary" : "outline"}
                   className="min-h-11 rounded-full px-4 transition-colors duration-200 motion-reduce:transition-none"
                   aria-pressed={selectedAudience === option.value}
-                  onClick={() => setSelectedAudience(option.value)}
+                  onClick={() => selectAudience(option.value)}
                 >
                   {option.label}
                 </Button>
@@ -303,7 +339,7 @@ const ShopByHealthGoal = () => {
                     variant={active ? "secondary" : "outline"}
                     className="min-h-11 rounded-full px-4 transition-colors duration-200 motion-reduce:transition-none"
                     aria-pressed={active}
-                    onClick={() => setSelectedConcern(active ? null : concern)}
+                    onClick={() => selectConcern(concern)}
                   >
                     {concern}
                   </Button>
@@ -320,39 +356,86 @@ const ShopByHealthGoal = () => {
             ))}
           </div>
         ) : visibleCards.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-            {visibleCards.map((card) => (
-              <Link
-                key={card.key}
-                to={card.href}
-                aria-label={`${card.title}. ${card.cta}`}
-                className="group relative isolate block aspect-[3/4] min-h-40 overflow-hidden rounded-lg border border-border bg-muted transition-transform duration-200 ease-out active:scale-[0.98] motion-reduce:animate-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 animate-in fade-in slide-in-from-bottom-2 duration-300 md:aspect-[4/3]"
+          <>
+            <div ref={containerRef} className="relative">
+              <div
+                className={`grid grid-cols-2 gap-3 transition-all duration-500 md:grid-cols-3 md:gap-5 ${
+                  !isDealt ? "max-h-[22rem] overflow-hidden md:max-h-none md:overflow-visible" : ""
+                }`}
               >
-                <img
-                  src={card.imageUrl}
-                  alt={card.imageAlt}
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
-                  style={{ objectPosition: card.focalPosition }}
+                {visibleCards.map((card, i) => {
+                  const col = i % 2;
+                  const depth = Math.floor(i / 2);
+                  const stackClasses = !isDealt
+                    ? depth === 0
+                      ? "translate-y-0 scale-100 opacity-100"
+                      : depth === 1
+                        ? "translate-y-2 scale-[0.96] opacity-80 pointer-events-none"
+                        : depth === 2
+                          ? "translate-y-4 scale-[0.92] opacity-50 pointer-events-none"
+                          : "translate-y-4 scale-90 opacity-0 pointer-events-none"
+                    : "translate-y-0 scale-100 opacity-100 pointer-events-auto";
+                  const stackPosition = !isDealt
+                    ? `${col === 0 ? "col-start-1" : "col-start-2"} row-start-1`
+                    : "";
+                  return (
+                    <Link
+                      key={card.key}
+                      to={card.href}
+                      aria-label={`${card.title}. ${card.cta}`}
+                      className={`group relative isolate block aspect-[3/4] min-h-40 overflow-hidden rounded-lg border border-border bg-muted transition-all duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:aspect-[4/3] md:col-auto md:row-auto md:translate-y-0 md:scale-100 md:opacity-100 md:pointer-events-auto ${stackPosition} ${stackClasses}`}
+                      style={{
+                        transitionDelay: isDealt ? `${Math.min(i * 60, 450)}ms` : "0ms",
+                        zIndex: !isDealt ? 10 - depth : undefined,
+                      }}
+                    >
+                      <img
+                        src={card.imageUrl}
+                        alt={card.imageAlt}
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                        style={{ objectPosition: card.focalPosition }}
+                      />
+                      <div className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-foreground/90 via-foreground/45 to-transparent" aria-hidden="true" />
+                      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
+                        <div className="flex items-end gap-2">
+                          <h3 className="min-w-0 flex-1 line-clamp-3 text-sm font-bold text-background sm:line-clamp-2 sm:text-lg">{card.title}</h3>
+                          <span className="mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-sm sm:hidden" aria-hidden="true">
+                            <ArrowRight className="h-4 w-4" />
+                          </span>
+                        </div>
+                        <p className="mt-1 hidden line-clamp-2 text-xs text-background/85 sm:block">{card.description}</p>
+                        <span className="mt-2 hidden items-center gap-1 text-xs font-semibold text-background sm:inline-flex sm:text-sm">
+                          {card.cta}
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+              {!isDealt && (
+                <div
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background via-background/60 to-transparent md:hidden"
+                  aria-hidden="true"
                 />
-                <div className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-foreground/90 via-foreground/45 to-transparent" aria-hidden="true" />
-                <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                  <div className="flex items-end gap-2">
-                    <h3 className="min-w-0 flex-1 line-clamp-3 text-sm font-bold text-background sm:line-clamp-2 sm:text-lg">{card.title}</h3>
-                    <span className="mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-sm sm:hidden" aria-hidden="true">
-                      <ArrowRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <p className="mt-1 hidden line-clamp-2 text-xs text-background/85 sm:block">{card.description}</p>
-                  <span className="mt-2 hidden items-center gap-1 text-xs font-semibold text-background sm:inline-flex sm:text-sm">
-                    {card.cta}
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+              )}
+            </div>
+            {!isDealt && (
+              <div className="mt-4 text-center md:hidden">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full px-5 py-2 font-semibold shadow-sm hover:bg-accent hover:text-accent-foreground"
+                  onClick={() => setIsDealt(true)}
+                >
+                  Deal & view all {visibleCards.length} concerns ↓
+                </Button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="py-8 text-center text-sm text-muted-foreground">
             {hasActiveFilter ? (
