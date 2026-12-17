@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Loader2, ArrowRight, Phone, MapPin, HelpCircle, ShoppingBag, BookOpen, Sparkles, CheckCircle2 } from "lucide-react";
+import { Loader2, ArrowRight, Phone, MapPin, HelpCircle, ShoppingBag, BookOpen, Sparkles, CheckCircle2, ClipboardList, Clock, ShieldCheck, ListChecks, Leaf } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { autoLinkProducts } from "@/lib/auto-link-products";
 import { trackWhatsAppClick } from "@/lib/analytics";
@@ -35,6 +35,109 @@ interface Post { id: string; title: string; slug: string; excerpt: string | null
 const SITE = "https://bfsumaroyal.com";
 const WHATSAPP = "https://wa.me/254795454053";
 const CITIES = ["Nairobi","Mombasa","Kisumu","Nakuru","Eldoret","Kakamega","Thika","Nyeri","Machakos","Kitale"];
+
+interface HubFacts {
+  timeframe: string;
+  protocol: string[];
+}
+
+const HUB_FACTS: Record<string, HubFacts> = {
+  "weight-management-metabolism": {
+    timeframe: "Appetite and energy shifts in 1–2 weeks; steady, sustainable weight loss of 0.5–1 kg per week over 8–12 weeks.",
+    protocol: [
+      "Take Detoxilive daily and add more vegetables.",
+      "Pair EZ-Xlim with balanced meals and a daily walk.",
+      "Use Ganoderma Spore Oil or Reishi Coffee for stress.",
+    ],
+  },
+  "joint-pain-mobility": {
+    timeframe: "Many customers notice less stiffness in 3–4 weeks; clearer pain relief over 6–8 weeks of daily use.",
+    protocol: [
+      "Ease inflammation with ArthroXtra and gentle movement.",
+      "Support cartilage with GluzoJoint and daily stretching.",
+      "Protect bones with daily calcium and vitamin D3.",
+    ],
+  },
+  "digestion-detox": {
+    timeframe: "Initial digestive lightness in 7–14 days; sustainable shifts over 6–8 weeks.",
+    protocol: [
+      "Take Detoxilive once or twice daily for liver support.",
+      "Add fibre, water and fermented foods at every meal.",
+      "Replenish gut bacteria with daily probiotics or yoghurt.",
+    ],
+  },
+  "womens-wellness-hormones": {
+    timeframe: "First cycle changes often appear within 1–2 cycles; steadier mood and energy over 6–8 weeks.",
+    protocol: [
+      "Balance hormones and ease PMS with FemiVita.",
+      "Protect bone strength with Femi Calcium D3 after 35.",
+      "Lower stress with Ganoderma Spore Oil or Reishi Coffee.",
+    ],
+  },
+  "energy-focus-fatigue": {
+    timeframe: "Many people feel more energetic within 5–10 days; steadier focus over 4–6 weeks with better sleep and hydration.",
+    protocol: [
+      "Start with water, protein at breakfast and less sugar.",
+      "Drink Reishi Coffee for clean focus without the crash.",
+      "Use Vitamin C, Ganoderma Spore Oil or Yunzhi daily.",
+    ],
+  },
+  "sleep-recovery": {
+    timeframe: "Deeper sleep within 7–14 days; a fuller reset over 2–4 weeks with the evening routine.",
+    protocol: [
+      "Dim lights, stop screens and avoid heavy meals before bed.",
+      "Take Ganoderma Spore Oil to calm the nervous system.",
+      "Add calcium-rich foods or FemiVita if hormones disturb sleep.",
+    ],
+  },
+  "immune-support-healthy-aging": {
+    timeframe: "Fewer infections are often reported within 6–8 weeks of consistent use, better sleep and hydration.",
+    protocol: [
+      "Take Vitamin C Chewable daily for antioxidant support.",
+      "Support immunity with Yunzhi or Ganoderma Spore Oil.",
+      "Sleep 7–8 hours and move 30 minutes every day.",
+    ],
+  },
+};
+
+const getHubFacts = (slug: string): HubFacts =>
+  HUB_FACTS[slug] || {
+    timeframe: "Early changes are often noticed in 7–14 days; lasting shifts usually take 6–8 weeks of consistent use.",
+    protocol: [
+      "Choose the product that matches your main concern.",
+      "Follow the label dose daily with food and water.",
+      "Message us after two weeks to review and adjust.",
+    ],
+  };
+
+const QUALITY_STANDARDS = ["GMP Certified", "Halal Certified", "ISO 22000", "KEBS Approved"];
+
+type ProductStep = 1 | 2 | 3;
+const STEP_ORDER: ProductStep[] = [1, 2, 3];
+const STEP_META: Record<ProductStep, { label: string; className: string }> = {
+  1: {
+    label: "Step 1: Core Cleanse",
+    className: "border-secondary/25 bg-secondary/10 text-secondary dark:bg-secondary/30 dark:text-primary",
+  },
+  2: {
+    label: "Step 2: Active Treatment",
+    className: "border-primary/25 bg-primary/10 text-primary",
+  },
+  3: {
+    label: "Step 3: Daily Support",
+    className: "border-accent/40 bg-accent/20 text-foreground",
+  },
+};
+
+const getProductStep = (name: string, hubSlug: string): ProductStep => {
+  const normalized = name.toLowerCase();
+  if (/detoxilive|constirelax|liver|colon|cleanse|femicare|fibre|fiber/.test(normalized)) return 1;
+  if (hubSlug === "sleep-recovery" && /ganoderma|spore oil/.test(normalized)) return 2;
+  if (/(immune-support|energy-focus)/.test(hubSlug) && /ganoderma|yunzhi|quad.?reishi/.test(normalized)) return 2;
+  if (/reishi coffee|arthro|gluzo|ez.?xlim|xlim|femivita|feminerg|cerebrain|sharp mind|nmn|x-power|prostate/.test(normalized)) return 2;
+  if (/ganoderma|yunzhi|vitamin c|calcium|\bd3\b|zaminocal|collagen|omega|spore|multi|reishi|probio|femi.?biotic|veggie|greens/.test(normalized)) return 3;
+  return 2;
+};
 
 // Strip HTML tags for short benefit snippet
 const stripHtml = (html: string | null, max = 140): string => {
@@ -102,6 +205,15 @@ const WellnessHubPage = () => {
     })();
   }, [slug]);
 
+  // Put products in protocol order and tag each step.
+  const productsWithSteps = useMemo(
+    () =>
+      products
+        .map((product, index) => ({ product, index, step: getProductStep(product.name, hub?.slug || "") }))
+        .sort((a, b) => a.step - b.step || a.index - b.index),
+    [products, hub?.slug],
+  );
+
   // Auto-link product mentions inside intro_html
   const linkedIntro = useMemo(() => {
     if (!hub?.intro_html) return "";
@@ -119,6 +231,7 @@ const WellnessHubPage = () => {
   const canonical = `${SITE}/wellness/${hub.slug}`;
   const title = hub.meta_title || `${hub.hero_title} | BF SUMA Royal`;
   const description = hub.meta_description || hub.hero_description;
+  const hubFacts = getHubFacts(hub.slug);
 
   const faqLd = {
     "@context": "https://schema.org", "@type": "FAQPage",
@@ -164,30 +277,97 @@ const WellnessHubPage = () => {
       <Header />
       <main className="flex-1 pt-20">
         {/* Hero */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-secondary via-secondary/90 to-primary/80 text-white py-16">
+        <section className="relative overflow-hidden bg-gradient-to-br from-secondary via-secondary/90 to-primary/80 text-white py-8 md:py-16">
           <div className={`relative z-10 container mx-auto px-4 text-left ${media.hero ? "max-w-6xl grid md:grid-cols-2 gap-8 lg:gap-10 items-center" : "max-w-4xl"}`}>
             <div className={heroImage ? `max-w-2xl text-left ${heroTextPanelClass(heroImage.overlay_level)}` : media.hero ? "max-w-2xl text-left" : "text-left"}>
               <div className="inline-flex items-center gap-2 mb-4 text-accent">
                 <Sparkles className="w-5 h-5" />
                 <span className="uppercase tracking-wider text-xs font-semibold">Wellness Hub</span>
               </div>
-              <h1 className={`text-3xl md:text-5xl font-bold mb-4 ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{hub.hero_title}</h1>
-              <p className={`text-lg text-white/90 mb-8 max-w-2xl ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{hub.hero_description}</p>
-              <div className="flex flex-wrap gap-3 justify-start">
-                <a href={`${WHATSAPP}?text=Hi, I'd like guidance on ${encodeURIComponent(hub.name)}.`} onClick={() => trackWhatsAppClick(hub.name, "wellness_hub")} target="_blank" rel="noopener noreferrer"
-                   className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-accent text-accent-foreground font-bold hover:scale-105 transition-transform">
-                  <Phone className="w-4 h-4" /> Free WhatsApp Consultation
-                </a>
-                {products.length > 0 ? (
-                  <a href="#recommended-products" className="inline-flex items-center gap-2 h-12 px-6 rounded-full border-2 border-white/30 text-white hover:bg-white/10 font-semibold">
-                    <ShoppingBag className="w-4 h-4" /> View Recommended Products
+              <h1 className={`text-3xl md:text-5xl font-bold mb-2 md:mb-4 ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{hub.hero_title}</h1>
+              <p className={`text-base md:text-lg text-white/90 mb-4 md:mb-8 max-w-2xl ${heroImage ? HERO_TEXT_SHADOW : ""}`}>{hub.hero_description}</p>
+              <aside aria-label="At a Glance key facts" className="mt-5 w-full max-w-2xl rounded-2xl border border-border/70 bg-card/95 p-4 text-left text-card-foreground shadow-elegant backdrop-blur-sm md:mt-8 md:p-6">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 md:mb-4">
+                  <h2 className="flex items-center gap-2 text-lg font-bold">
+                    <ClipboardList className="h-5 w-5 text-primary" aria-hidden="true" />
+                    At a Glance
+                  </h2>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                    <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
+                    Herbal Safety
+                  </span>
+                </div>
+
+                <dl className="grid gap-2.5 sm:grid-cols-2">
+                  <div className="rounded-xl border border-border bg-muted/50 p-3">
+                    <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      Expected timeframe
+                    </dt>
+                    <dd className="mt-1 text-sm leading-snug">{hubFacts.timeframe}</dd>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-muted/50 p-3">
+                    <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      Herbal safety &amp; quality
+                    </dt>
+                    <dd className="mt-1 text-xs leading-snug sm:text-sm">
+                      Natural herbal formulas, made to strict quality standards.
+                      <span className="mt-1.5 flex flex-wrap gap-1">
+                        {QUALITY_STANDARDS.map((standard) => (
+                          <span key={standard} className="inline-flex rounded-full border border-primary/20 bg-background px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                            {standard}
+                          </span>
+                        ))}
+                      </span>
+                    </dd>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-muted/50 p-3 sm:col-span-2">
+                    <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <ListChecks className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      How the protocol works
+                    </dt>
+                    <dd className="mt-1.5">
+                      <ol className="space-y-1 text-xs leading-snug sm:text-sm">
+                        {hubFacts.protocol.map((step, index) => (
+                          <li key={index} className="flex gap-2">
+                            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground sm:h-5 sm:w-5 sm:text-[11px]">
+                              {index + 1}
+                            </span>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  <a
+                    href={`${WHATSAPP}?text=${encodeURIComponent(`Hi, I'd like a free consultation about ${hub.name}. What do you recommend for my situation?`)}`}
+                    onClick={() => trackWhatsAppClick(hub.name, "wellness_hub_at_a_glance")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-bold text-accent-foreground transition-transform hover:scale-[1.02] sm:text-base"
+                  >
+                    <Phone className="h-4 w-4" aria-hidden="true" /> Free WhatsApp Consultation
                   </a>
-                ) : (
-                  <Link to="/products" className="inline-flex items-center gap-2 h-12 px-6 rounded-full border-2 border-white/30 text-white hover:bg-white/10 font-semibold">
-                    <ShoppingBag className="w-4 h-4" /> Shop All Products
-                  </Link>
-                )}
-              </div>
+                  {products.length > 0 ? (
+                    <a href="#recommended-products" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-background px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted sm:text-base">
+                      <ShoppingBag className="h-4 w-4" aria-hidden="true" /> View Recommended Products
+                    </a>
+                  ) : (
+                    <Link to="/products" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-background px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted sm:text-base">
+                      <ShoppingBag className="h-4 w-4" aria-hidden="true" /> Shop All Products
+                    </Link>
+                  )}
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground sm:text-xs">
+                  Free and confidential. Wellness guidance does not replace medical care.
+                </p>
+              </aside>
             </div>
             {heroImage && (
               <figure className="w-full md:justify-self-end">
@@ -251,6 +431,14 @@ const WellnessHubPage = () => {
                 </div>
                 <h2 className="text-2xl md:text-3xl font-bold mb-2">Best Supplements for {hub.name}</h2>
                 <p className="text-muted-foreground max-w-2xl mx-auto">Hand-picked formulas that may support your goals. Tap any product for full details and ingredients.</p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {STEP_ORDER.map((step) => (
+                    <span key={step} className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${STEP_META[step].className}`}>
+                      {STEP_META[step].label}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Steps show where each product fits. Buy only the step you need — no package required.</p>
               </div>
               {media.product_context && (
                 <div className="mb-10 max-w-4xl mx-auto text-center">
@@ -259,7 +447,7 @@ const WellnessHubPage = () => {
                 </div>
               )}
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {products.map((p) => {
+                {productsWithSteps.map(({ product: p, step }) => {
                   const benefitText = p.benefit || stripHtml(p.description, 120);
                   const waMsg = encodeURIComponent(`Hi, I'd like to order ${p.name} (${hub.name}).\n\nPage: ${canonical}`);
                   return (
@@ -274,6 +462,9 @@ const WellnessHubPage = () => {
                         )}
                       </Link>
                       <div className="p-5 flex-1 flex flex-col">
+                        <span className={`mb-2 inline-flex w-fit items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STEP_META[step].className}`}>
+                          {STEP_META[step].label}
+                        </span>
                         <Link to={`/product/${p.slug}`}>
                           <h3 className="font-bold text-lg mb-2 group-hover:text-primary transition-colors">{p.name}</h3>
                         </Link>
@@ -298,9 +489,12 @@ const WellnessHubPage = () => {
               <div className="mt-12 bg-card border border-border rounded-2xl p-6 md:p-8">
                 <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-primary" /> Why these products are recommended</h3>
                 <div className="grid md:grid-cols-2 gap-4">
-                  {products.map((p) => (
+                  {productsWithSteps.map(({ product: p, step }) => (
                     <div key={p.id} className="border-l-2 border-primary/40 pl-4">
-                      <Link to={`/product/${p.slug}`} className="font-semibold text-foreground hover:text-primary transition-colors">{p.name}</Link>
+                      <span className={`mb-1.5 inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STEP_META[step].className}`}>
+                        {STEP_META[step].label}
+                      </span>
+                      <Link to={`/product/${p.slug}`} className="block font-semibold text-foreground hover:text-primary transition-colors">{p.name}</Link>
                       {p.benefit && <p className="text-sm text-muted-foreground mt-1">{p.benefit}</p>}
                       <Link to={`/product/${p.slug}`} className="inline-flex items-center gap-1 text-xs text-primary font-medium mt-2 hover:underline">
                         Full ingredients & details <ArrowRight className="w-3 h-3" />
