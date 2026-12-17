@@ -73,9 +73,9 @@ const buildProductIngredients = (slug: string, plainDescription: string) => {
 
 const staticMeta: Record<string, Omit<Meta, "canonical">> = {
   "/": {
-    title: "Natural Support for Joint Pain, Energy & Digestion | BF SUMA Royal Kenya",
+    title: "Herbal Health & Vitality Supplements in Kenya | Order on WhatsApp | BF SUMA Royal",
     description:
-      "Helping Kenyans feel better naturally with supplements for joint pain, low energy, bloating, hormonal balance and sleep. Free WhatsApp guidance.",
+      "Order authentic herbal supplements in Kenya for joint pain, men's vitality, digestion, weight & hormonal health. Quick WhatsApp advice & fast M-Pesa delivery nationwide.",
     h1: "Natural Support for Joint Pain, Energy and Digestion",
     body: `<p>Helping Kenyans feel better naturally with supplements for joint pain, low energy, bloating, hormonal balance and sleep. GMP, ISO 22000 and Halal certified, with free WhatsApp guidance and delivery across Kenya.</p>`,
   },

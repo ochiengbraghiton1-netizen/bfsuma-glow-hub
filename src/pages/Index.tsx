@@ -48,17 +48,17 @@ const Index = () => {
   return (
     <div className="min-h-screen">
       <Helmet>
-        <title>Natural Support for Joint Pain, Energy & Digestion | BF SUMA Royal Kenya</title>
-        <meta name="description" content="Helping Kenyans feel better naturally with supplements for joint pain, low energy, bloating, hormonal balance and sleep. Free WhatsApp guidance." />
+        <title>Herbal Health & Vitality Supplements in Kenya | Order on WhatsApp | BF SUMA Royal</title>
+        <meta name="description" content="Order authentic herbal supplements in Kenya for joint pain, men's vitality, digestion, weight & hormonal health. Quick WhatsApp advice & fast M-Pesa delivery nationwide." />
         <link rel="canonical" href="https://bfsumaroyal.com/" />
-        <meta property="og:title" content="Not Sure What Your Body Needs? | BF Suma Royal Kenya" />
-        <meta property="og:description" content="Explore natural wellness support for joints, energy, digestion, hormonal health and more, with clear product information and personal guidance from our wellness team." />
+        <meta property="og:title" content="Herbal Health & Vitality Supplements in Kenya | Order on WhatsApp | BF SUMA Royal" />
+        <meta property="og:description" content="Order authentic herbal supplements in Kenya for joint pain, men's vitality, digestion, weight & hormonal health. Quick WhatsApp advice & fast M-Pesa delivery nationwide." />
         <meta property="og:url" content="https://bfsumaroyal.com/" />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="https://bfsumaroyal.com/og-image.png" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Not Sure What Your Body Needs? | BF Suma Royal Kenya" />
-        <meta name="twitter:description" content="Explore natural wellness support for joints, energy, digestion, hormonal health and more, with clear product information and personal guidance from our wellness team." />
+        <meta name="twitter:title" content="Herbal Health & Vitality Supplements in Kenya | Order on WhatsApp | BF SUMA Royal" />
+        <meta name="twitter:description" content="Order authentic herbal supplements in Kenya for joint pain, men's vitality, digestion, weight & hormonal health. Quick WhatsApp advice & fast M-Pesa delivery nationwide." />
         <meta name="twitter:image" content="https://bfsumaroyal.com/og-image.png" />
       </Helmet>
       <Header />
