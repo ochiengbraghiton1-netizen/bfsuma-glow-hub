@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -161,6 +161,8 @@ const ShopByHealthGoal = () => {
   const [selectedConcern, setSelectedConcern] = useState<Concern | null>(null);
   const [isDealt, setIsDealt] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const firstStateRef = useRef<Map<string, { cx: number; cy: number; scale: number; opacity: number }>>(new Map());
 
   useEffect(() => {
     let active = true;
@@ -255,19 +257,43 @@ const ShopByHealthGoal = () => {
 
   const hasActiveFilter = selectedAudience !== "All" || selectedConcern !== null;
 
+  const dealCards = useCallback(() => {
+    if (isDealt) return;
+    if (window.matchMedia("(min-width: 768px)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      firstStateRef.current = new Map();
+      setIsDealt(true);
+      return;
+    }
+    const first = new Map<string, { cx: number; cy: number; scale: number; opacity: number }>();
+    visibleCards.forEach((card, i) => {
+      const el = cardRefs.current.get(card.key);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const depth = Math.floor(i / 2);
+      first.set(card.key, {
+        cx: rect.left + rect.width / 2,
+        cy: rect.top + rect.height / 2,
+        scale: depth === 0 ? 1 : depth === 1 ? 0.96 : depth === 2 ? 0.92 : 0.9,
+        opacity: depth === 0 ? 1 : depth === 1 ? 0.8 : depth === 2 ? 0.5 : 0,
+      });
+    });
+    firstStateRef.current = first;
+    setIsDealt(true);
+  }, [isDealt, visibleCards]);
+
   useEffect(() => {
     if (isDealt || loading || visibleCards.length === 0) return;
     const el = containerRef.current;
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setIsDealt(true);
+      dealCards();
       return;
     }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
-            setIsDealt(true);
+            dealCards();
           }
         });
       },
@@ -275,22 +301,57 @@ const ShopByHealthGoal = () => {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [isDealt, loading, visibleCards.length]);
+  }, [dealCards, isDealt, loading, visibleCards.length]);
+
+  useLayoutEffect(() => {
+    if (!isDealt) return;
+    const first = firstStateRef.current;
+    if (first.size === 0) return;
+    firstStateRef.current = new Map();
+    const animations: Animation[] = [];
+    visibleCards.forEach((card, i) => {
+      const prev = first.get(card.key);
+      const el = cardRefs.current.get(card.key);
+      if (!prev || !el) return;
+      const rect = el.getBoundingClientRect();
+      const dx = prev.cx - (rect.left + rect.width / 2);
+      const dy = prev.cy - (rect.top + rect.height / 2);
+      const animation = el.animate(
+        [
+          {
+            transform: `translate(${dx}px, ${dy}px) scale(${prev.scale})`,
+            opacity: prev.opacity,
+          },
+          { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+        ],
+        {
+          duration: 500,
+          delay: Math.min(i * 60, 450),
+          easing: "ease-out",
+          fill: "backwards",
+        },
+      );
+      animations.push(animation);
+    });
+    return () => {
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, [isDealt, visibleCards]);
 
   const selectAudience = (audience: AudienceOption) => {
+    dealCards();
     setSelectedAudience(audience);
-    setIsDealt(true);
   };
 
   const selectConcern = (concern: Concern) => {
+    dealCards();
     setSelectedConcern(selectedConcern === concern ? null : concern);
-    setIsDealt(true);
   };
 
   const clearFilters = () => {
+    dealCards();
     setSelectedAudience("All");
     setSelectedConcern(null);
-    setIsDealt(true);
   };
 
   return (
@@ -381,11 +442,14 @@ const ShopByHealthGoal = () => {
                   return (
                     <Link
                       key={card.key}
+                      ref={(el) => {
+                        if (el) cardRefs.current.set(card.key, el);
+                        else cardRefs.current.delete(card.key);
+                      }}
                       to={card.href}
                       aria-label={`${card.title}. ${card.cta}`}
-                      className={`group relative isolate block aspect-[3/4] min-h-40 overflow-hidden rounded-lg border border-border bg-muted transition-all duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:aspect-[4/3] md:col-auto md:row-auto md:translate-y-0 md:scale-100 md:opacity-100 md:pointer-events-auto ${stackPosition} ${stackClasses}`}
+                      className={`group relative isolate block aspect-[3/4] min-h-40 overflow-hidden rounded-lg border border-border bg-muted ${!isDealt ? "transition-all duration-500 ease-out" : ""} motion-reduce:transition-none motion-reduce:transform-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:aspect-[4/3] md:col-auto md:row-auto md:translate-y-0 md:scale-100 md:opacity-100 md:pointer-events-auto ${stackPosition} ${stackClasses}`}
                       style={{
-                        transitionDelay: isDealt ? `${Math.min(i * 60, 450)}ms` : "0ms",
                         zIndex: !isDealt ? 10 - depth : undefined,
                       }}
                     >
@@ -429,7 +493,7 @@ const ShopByHealthGoal = () => {
                   variant="outline"
                   size="sm"
                   className="rounded-full px-5 py-2 font-semibold shadow-sm hover:bg-accent hover:text-accent-foreground"
-                  onClick={() => setIsDealt(true)}
+                  onClick={dealCards}
                 >
                   Deal & view all {visibleCards.length} concerns ↓
                 </Button>
