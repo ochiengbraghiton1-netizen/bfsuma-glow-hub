@@ -80,7 +80,7 @@ const EXTRA_CONCERNS = [
     categorySlug: "heart-health-supplements",
     title: "Brain Clarity & Circulation",
     description: "Explore wellness products for focus and everyday vitality.",
-    audiences: [] as Audience[],
+    audiences: ["Men", "Women"] as Audience[],
     concerns: ["Energy & Fatigue"] as Concern[],
     fallbackImage: circulationImage,
     hubPattern: /brain|memory|circulation/i,
@@ -116,10 +116,19 @@ const fallbackForHub = (slug: string, name: string) => {
 
 const audiencesForHub = (slug: string, name: string): Audience[] => {
   const topic = `${slug} ${name}`.toLowerCase();
-  const audiences: Audience[] = [];
-  if (isMenTopic(topic)) audiences.push("Men");
-  if (/women|hormon|femi|skin/.test(topic)) audiences.push("Women");
-  return audiences;
+  if (isMenTopic(topic)) return ["Men"];
+  if (/women|hormon|femi|skin/.test(topic)) return ["Women"];
+  return ["Men", "Women"];
+};
+
+const audiencePriority = (card: ConcernCard, audience: Audience): number => {
+  const title = card.title.toLowerCase();
+  if (audience === "Men") {
+    return /\bmen('?s)?\b|prostat|vitality/.test(title) ? 0 : 1;
+  }
+  if (/women|hormon/.test(title)) return 0;
+  if (/weight|metabol/.test(title)) return 1;
+  return 2;
 };
 
 const concernsForHub = (slug: string, name: string): Concern[] => {
@@ -230,15 +239,17 @@ const ShopByHealthGoal = () => {
     };
   }, []);
 
-  const visibleCards = useMemo(
-    () =>
-      cards.filter(
-        (card) =>
-          (selectedAudience === "All" || card.audiences.includes(selectedAudience)) &&
-          (!selectedConcern || card.concerns.includes(selectedConcern)),
-      ),
-    [cards, selectedAudience, selectedConcern],
-  );
+  const visibleCards = useMemo(() => {
+    const filtered = cards.filter(
+      (card) =>
+        (selectedAudience === "All" || card.audiences.includes(selectedAudience)) &&
+        (!selectedConcern || card.concerns.includes(selectedConcern)),
+    );
+    if (selectedAudience === "All") return filtered;
+    return [...filtered].sort(
+      (a, b) => audiencePriority(a, selectedAudience) - audiencePriority(b, selectedAudience),
+    );
+  }, [cards, selectedAudience, selectedConcern]);
 
   const hasActiveFilter = selectedAudience !== "All" || selectedConcern !== null;
   const clearFilters = () => {
